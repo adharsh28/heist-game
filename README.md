@@ -4,21 +4,29 @@ A co-op heist game for one to five players, made with Three.js. It is 3 pm in Mu
 
 ## Play
 
-You need [Node.js](https://nodejs.org) 18 or newer, and Chrome or Edge.
+You need [Node.js](https://nodejs.org) 18 or newer, and Chrome or Edge. Install once:
 
 ```
 npm install
-npm start
 ```
 
-Open http://localhost:3000. To play alone, create a lobby and start.
-
-### With friends
-
-| Where they are | What to do |
+| Command | Where the game runs |
 | --- | --- |
-| Same Wi-Fi | `npm start` prints an address such as `http://192.168.1.5:3000`. Friends open it. If Windows asks, allow Node.js on private networks. |
-| Somewhere else | Put the server online. `render.yaml` is ready for render.com: New, Blueprint, choose this repository. Everyone then opens the address it gives you. |
+| `npm start` | On this computer and the same Wi-Fi |
+| `npm run ngrok` | The same, plus a public link for friends anywhere |
+
+Open http://localhost:3000. It is the same game and the same lobbies on every address, so you can play on localhost while friends use the ngrok link. To play alone, create a lobby and start. If Windows asks, allow Node.js on private networks.
+
+### ngrok setup, once
+
+If the ngrok program already works on this computer, its token is found automatically. Otherwise:
+
+1. Copy your token from https://dashboard.ngrok.com/get-started/your-authtoken
+2. Copy `.env.example` to a new file called `.env` and paste the token after `NGROK_AUTHTOKEN=`. Git ignores `.env`, so the token stays on your computer.
+
+On ngrok's free plan, friends first see a warning page and press "Visit Site". The first visit downloads about 14 MB per player, which counts towards the plan's monthly data limit.
+
+The link works only while the command is running. To keep the game online all the time, `render.yaml` is ready for render.com: New, Blueprint, choose this repository.
 
 One player creates a lobby and shares the room code or the invite link. Everyone picks a character and presses "I'm ready". The host starts the mission.
 

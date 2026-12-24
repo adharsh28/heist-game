@@ -6,3 +6,13 @@ test('two browsers share a mission', async t => {
   const C = async () => { const w = new WebSocket(url), q = [], wait = []; w.on('message', d => { const m = JSON.parse(d); const i = wait.findIndex(x => x.f(m)); i >= 0 ? wait.splice(i, 1)[0].r(m) : q.push(m); }); await new Promise(r => w.on('open', r)); return { send: m => w.send(JSON.stringify(m)), next: f => new Promise(r => { const i = q.findIndex(f); i >= 0 ? r(q.splice(i, 1)[0]) : wait.push({ f, r }); }), w }; };
   const a = await C(), b = await C(); a.send({ t: 'create', name: 'A' }); const L = await a.next(m => m.t === 'lobby'); b.send({ t: 'join', code: 'ZZZZZ' }); assert.ok((await b.next(m => m.t === 'error')).msg); b.send({ t: 'join', code: L.room.code, name: 'B' }); const you = await b.next(m => m.t === 'you'); b.send({ t: 'ready', v: true }); await a.next(m => m.t === 'lobby' && m.room.canStart && m.room.players.length === 2); a.send({ t: 'start' }); await b.next(m => m.t === 'start'); b.send({ t: 's', d: [1, 2] }); assert.deepEqual((await a.next(m => m.t === 's')).d, [1, 2]); b.send({ t: 'w', d: 1 }); b.send({ t: 'e', to: 'host', k: 'hit', d: 5 }); const e = await a.next(m => m.t === 'w' || m.t === 'e'); assert.equal(e.t, 'e', 'only the host may send world state'); a.w.close(); assert.equal((await b.next(m => m.t === 'host')).id, you.id);
   for (const p of ['/../package.json', '/%2e%2e/package.json', '/vendor/three/package.json']) assert.notEqual((await fetch(`http://localhost:${s.address().port}${p}`)).status, 200); });
+
+test('ngrok settings come from the environment, then .env, then the ngrok program', async () => {
+  const { settings } = await import('./ngrok.js'), fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'zt-')), cfg = path.join(d, 'ngrok'); fs.mkdirSync(cfg);
+  assert.equal(settings(d, {}, d).token, undefined);
+  fs.writeFileSync(path.join(cfg, 'ngrok.yml'), 'version: "3"\r\nagent:\r\n    authtoken: fromcli\r\n'); assert.equal(settings(d, { LOCALAPPDATA: d }, d).token, 'fromcli');
+  fs.writeFileSync(path.join(d, '.env'), '\uFEFFNGROK_AUTHTOKEN="fromfile"\r\nNGROK_DOMAIN=https://me.ngrok-free.app/\r\n'); assert.deepEqual(settings(d, { LOCALAPPDATA: d }, d), { token: 'fromfile', domain: 'me.ngrok-free.app' });
+  fs.writeFileSync(path.join(d, '.env'), Buffer.from('\uFEFFNGROK_AUTHTOKEN=wide\r\n', 'utf16le')); assert.equal(settings(d, {}, d).token, 'wide');
+  assert.equal(settings(d, { NGROK_AUTHTOKEN: 'fromenv' }, d).token, 'fromenv'); fs.rmSync(d, { recursive: true });
+});

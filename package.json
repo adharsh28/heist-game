@@ -4,12 +4,27 @@
   "description": "Zero Trace: a co-op heist game in Three.js, set on Mumbai's coast",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server/index.js",
+    "ngrok": "node server/index.js --ngrok",
     "test": "node --test server/server.test.js",
     "optimize": "node tools/optimize_models.mjs"
   },
-  "dependencies": { "three": "0.170.0", "ws": "8.18.0" },
-  "devDependencies": { "@gltf-transform/core": "^4.0.0", "@gltf-transform/extensions": "^4.0.0", "@gltf-transform/functions": "^4.0.0", "meshoptimizer": "^0.22.0", "sharp": "^0.33.0" }
+  "dependencies": {
+    "three": "0.170.0",
+    "ws": "8.18.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.0.0",
+    "@gltf-transform/extensions": "^4.0.0",
+    "@gltf-transform/functions": "^4.0.0",
+    "meshoptimizer": "^0.22.0",
+    "sharp": "^0.33.0"
+  },
+  "optionalDependencies": {
+    "@ngrok/ngrok": "^1.8.1"
+  }
 }
