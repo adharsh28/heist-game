@@ -13,3 +13,5 @@ The truck, bikes, police cars, traffic, aircraft, buildings and sounds were made
 
 All faces are original. They were made by mixing MakeHuman shape controls and are not based on any real person.
 The Worli part of the road, between 18.985 N and 19.013 N, is approximated.
+
+Fonts: Barlow and Barlow Condensed, (c) 2017 The Barlow Project Authors, SIL Open Font License 1.1 (`public/assets/fonts/LICENSE.txt`).
