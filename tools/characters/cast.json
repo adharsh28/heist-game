@@ -1,0 +1,387 @@
+{
+ "kabir": {
+  "face": {
+   "caucasian": 0.55,
+   "african": 0.2,
+   "asian": 0.25
+  },
+  "muscle": 0.78,
+  "weight": 0.55,
+  "height": 0.25,
+  "age": 0.22,
+  "tone": 0.42,
+  "beard": 0.95,
+  "hair": "short04",
+  "hair_col": "#15110f",
+  "brows": "eyebrow006",
+  "shape": {
+   "head-rectangular": 0.5,
+   "chin-width-incr": 0.35,
+   "chin-prominent-incr": 0.25,
+   "nose-hump-incr": 0.45,
+   "nose-scale-vert-incr": 0.2,
+   "cheek-bones-incr": 0.4,
+   "eyebrows-trans-down": 0.3,
+   "neck-scale-horiz-incr": 0.35,
+   "torso-vshape-incr": 0.4
+  },
+  "wear": [
+   {
+    "dir": "clothes/male_casualsuit05",
+    "name": "male_casualsuit05",
+    "all": null,
+    "mat": "Jacket and jeans"
+   },
+   {
+    "dir": "clothes/shoes01",
+    "name": "shoes01"
+   }
+  ]
+ },
+ "arjun": {
+  "face": {
+   "caucasian": 0.5,
+   "african": 0.15,
+   "asian": 0.35
+  },
+  "muscle": 0.4,
+  "weight": 0.42,
+  "height": 0.1,
+  "tone": 0.33,
+  "beard": 0.3,
+  "hair": "short03",
+  "hair_col": "#1b1512",
+  "brows": "eyebrow002",
+  "glasses": true,
+  "shape": {
+   "head-oval": 0.5,
+   "chin-height-incr": 0.2,
+   "nose-scale-horiz-decr": 0.2,
+   "nose-point-up": 0.2,
+   "cheek-volume-decr": 0.35
+  },
+  "wear": [
+   {
+    "dir": "clothes/male_casualsuit03",
+    "name": "male_casualsuit03",
+    "top": "#46606b",
+    "mat": "Shirt and jeans"
+   },
+   {
+    "dir": "clothes/shoes06",
+    "name": "shoes06"
+   }
+  ]
+ },
+ "dev": {
+  "face": {
+   "caucasian": 0.75,
+   "african": 0.1,
+   "asian": 0.15
+  },
+  "muscle": 0.62,
+  "weight": 0.46,
+  "height": 0.3,
+  "tone": 0.24,
+  "beard": 0.42,
+  "hair": "short02",
+  "hair_col": "#3a281b",
+  "brows": "eyebrow004",
+  "eyes": "brownlight",
+  "shape": {
+   "head-square": 0.35,
+   "chin-cleft-incr": 0.3,
+   "nose-greek-incr": 0.3,
+   "mouth-scale-horiz-incr": 0.2,
+   "cheek-bones-incr": 0.25,
+   "eyebrows-angle-down": 0.2
+  },
+  "wear": [
+   {
+    "dir": "clothes/male_casualsuit04",
+    "name": "male_casualsuit04",
+    "logo": 1,
+    "top": "#26333d",
+    "bottom": "#3a4148",
+    "paint": [
+     "27",
+     "#d9d2c0"
+    ],
+    "mat": "Tee and jeans"
+   },
+   {
+    "dir": "clothes/shoes05",
+    "name": "shoes05"
+   }
+  ]
+ },
+ "vikram": {
+  "face": {
+   "caucasian": 0.35,
+   "african": 0.45,
+   "asian": 0.2
+  },
+  "muscle": 0.96,
+  "weight": 0.6,
+  "height": 0.35,
+  "tone": 0.62,
+  "beard": 0.75,
+  "hair": "short01",
+  "hair_col": "#100d0c",
+  "brows": "eyebrow009",
+  "tattoo": 5,
+  "shape": {
+   "head-square": 0.55,
+   "chin-width-incr": 0.5,
+   "nose-scale-horiz-incr": 0.3,
+   "neck-scale-horiz-incr": 0.6,
+   "torso-muscle-pectoral-incr": 0.6,
+   "torso-vshape-incr": 0.6,
+   "eyebrows-trans-down": 0.35
+  },
+  "wear": [
+   {
+    "dir": "clothes/male_casualsuit04",
+    "name": "male_casualsuit04",
+    "logo": 1,
+    "top": "#7a2318",
+    "bottom": "#23262b",
+    "sleeveless": true,
+    "mat": "Sleeveless top and jeans"
+   },
+   {
+    "dir": "clothes/shoes03",
+    "name": "shoes03"
+   }
+  ]
+ },
+ "sameer": {
+  "face": {
+   "caucasian": 0.45,
+   "african": 0.1,
+   "asian": 0.45
+  },
+  "muscle": 0.55,
+  "weight": 0.4,
+  "height": 0.1,
+  "tone": 0.36,
+  "beard": 0.18,
+  "hair": "short01",
+  "hair_col": "#120f0e",
+  "brows": "eyebrow003",
+  "shape": {
+   "head-triangular": 0.35,
+   "nose-width2-incr": 0.2,
+   "mouth-angles-up": 0.2,
+   "cheek-bones-incr": 0.35,
+   "chin-width-decr": 0.25
+  },
+  "wear": [
+   {
+    "dir": "clothes/male_casualsuit02",
+    "name": "male_casualsuit02",
+    "logo": 1,
+    "top": "#b8862a",
+    "mat": "Long tee and jeans"
+   },
+   {
+    "dir": "clothes/shoes02",
+    "name": "shoes02"
+   }
+  ]
+ },
+ "zoya": {
+  "sex": "female",
+  "face": {
+   "caucasian": 0.6,
+   "african": 0.15,
+   "asian": 0.25
+  },
+  "muscle": 0.66,
+  "weight": 0.4,
+  "height": 0.35,
+  "tone": 0.34,
+  "hair": "ponytail01",
+  "hair_col": "#1a1210",
+  "brows": "eyebrow010",
+  "lips": 1,
+  "skin_tex": "young_lightskinned_female_diffuse2.png",
+  "shape": {
+   "head-oval": 0.4,
+   "cheek-bones-incr": 0.45,
+   "nose-scale-horiz-decr": 0.25,
+   "mouth-upperlip-volume-incr": 0.3,
+   "mouth-lowerlip-volume-incr": 0.3
+  },
+  "wear": [
+   {
+    "dir": "clothes/female_casualsuit01",
+    "name": "female_casualsuit01",
+    "logo": 1,
+    "top": "#1d2024",
+    "bottom": "#454b55",
+    "mat": "Black tee and jeans"
+   },
+   {
+    "dir": "clothes/shoes03",
+    "name": "shoes03"
+   }
+  ]
+ },
+ "meera": {
+  "sex": "female",
+  "face": {
+   "caucasian": 0.4,
+   "african": 0.3,
+   "asian": 0.3
+  },
+  "muscle": 0.45,
+  "weight": 0.45,
+  "height": 0.15,
+  "tone": 0.5,
+  "hair": "braid01",
+  "hair_col": "#140f0d",
+  "brows": "eyebrow011",
+  "lips": 1,
+  "skin_tex": "young_lightskinned_female_diffuse.png",
+  "shape": {
+   "head-round": 0.35,
+   "nose-scale-horiz-incr": 0.1,
+   "eye-scale-incr": 0.25,
+   "mouth-scale-horiz-incr": 0.15
+  },
+  "wear": [
+   {
+    "dir": "clothes/female_casualsuit01",
+    "name": "female_casualsuit01",
+    "logo": 1,
+    "top": "#2f6f68",
+    "mat": "Teal tee and jeans"
+   },
+   {
+    "dir": "clothes/shoes06",
+    "name": "shoes06"
+   }
+  ]
+ },
+ "tara": {
+  "sex": "female",
+  "face": {
+   "caucasian": 0.3,
+   "asian": 0.7
+  },
+  "muscle": 0.58,
+  "weight": 0.38,
+  "height": 0.25,
+  "tone": 0.18,
+  "hair": "long01",
+  "hair_col": "#2a1a14",
+  "brows": "eyebrow012",
+  "lips": 1,
+  "skin_tex": "young_lightskinned_female_diffuse3.png",
+  "shape": {
+   "head-diamond": 0.35,
+   "cheek-bones-incr": 0.3,
+   "chin-height-decr": 0.15,
+   "nose-point-up": 0.15
+  },
+  "wear": [
+   {
+    "dir": "clothes/female_casualsuit01",
+    "name": "female_casualsuit01",
+    "logo": 1,
+    "top": "#d8d3c6",
+    "bottom": "#2a2d33",
+    "mat": "White tee and jeans"
+   },
+   {
+    "dir": "clothes/shoes05",
+    "name": "shoes05"
+   }
+  ]
+ },
+ "guard": {
+  "face": {
+   "caucasian": 0.8,
+   "african": 0.2
+  },
+  "muscle": 0.85,
+  "weight": 0.6,
+  "height": 0.3,
+  "tone": 0.3,
+  "balaclava": true,
+  "shape": {
+   "neck-scale-horiz-incr": 0.4
+  },
+  "wear": [
+   {
+    "dir": "clothes/male_casualsuit01",
+    "name": "male_casualsuit01",
+    "all": "#1a1c1f",
+    "mat": "Guard uniform"
+   },
+   {
+    "dir": "clothes/shoes03",
+    "name": "shoes03"
+   }
+  ]
+ },
+ "cop": {
+  "face": {
+   "caucasian": 0.5,
+   "african": 0.2,
+   "asian": 0.3
+  },
+  "muscle": 0.65,
+  "weight": 0.62,
+  "height": 0.15,
+  "age": 0.3,
+  "tone": 0.45,
+  "beard": 0.35,
+  "hair": "short04",
+  "hair_col": "#15110f",
+  "brows": "eyebrow007",
+  "cap": {
+   "col": "#16233f"
+  },
+  "wear": [
+   {
+    "dir": "clothes/male_casualsuit01",
+    "name": "male_casualsuit01",
+    "top": "#a48a5c",
+    "bottom": "#7d6841",
+    "mat": "Khaki uniform"
+   },
+   {
+    "dir": "clothes/shoes03",
+    "name": "shoes03"
+   }
+  ]
+ },
+ "caller": {
+  "face": {
+   "caucasian": 0.9,
+   "asian": 0.1
+  },
+  "muscle": 0.45,
+  "weight": 0.58,
+  "age": 0.7,
+  "tone": 0.12,
+  "hair": "short04",
+  "hair_col": "#8d8a86",
+  "brows": "eyebrow005",
+  "shape": {},
+  "wear": [
+   {
+    "dir": "clothes/male_elegantsuit01",
+    "name": "male_elegantsuit01",
+    "mat": "Suit"
+   },
+   {
+    "dir": "clothes/shoes03",
+    "name": "shoes03"
+   }
+  ],
+  "height": 0.2
+ }
+}
