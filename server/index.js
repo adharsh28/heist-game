@@ -34,6 +34,7 @@ export function createServer() {
       if (!room) { if (m.t === 'create') enter(rooms.create(m.name)); else if (m.t === 'join') enter(rooms.join(m.code, m.name)); return; }
       switch (m.t) {
         case 'pick': if (!rooms.pick(room, me.id, m.char)) send(ws, { t: 'error', msg: 'Someone already chose that character.' }); lobby(room); break;
+        case 'setup': if (rooms.setup(room, me.id, m)) lobby(room); break;
         case 'ready': rooms.ready(room, me.id, m.v); lobby(room); break;
         case 'start': if (rooms.start(room, me.id)) { cast(room, { t: 'start', room: rooms.view(room), seed: Math.floor(Math.random() * 1e9) }); } else send(ws, { t: 'error', msg: 'Everyone needs to be ready first.' }); break;
         case 'reopen': if (rooms.reopen(room, me.id)) lobby(room); break;
