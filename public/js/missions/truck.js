@@ -43,8 +43,8 @@ export const truck = {
   },
   // prompts while standing on or in the truck
   aboard(g, P, o) {
-    const T = g.C.v, m = g.m, L = P.tl, roof = L[1] > 3; if (roof && L[2] > 3.2 && T.seats[0] === 'ai') o.push({ k: 'E', t: 'Throw the driver out', hold: 1.4, id: 'jack', fn: () => g.toHost('enter', { id: 'truck', jack: 1 }) }); else if (roof && L[2] > 3.2 && !T.seats[0]) o.push({ k: 'E', t: 'Climb into the cab', fn: () => g.toHost('enter', { id: 'truck' }) });
-    if (roof && L[2] < -2.2) o.push(m.doors ? { k: 'E', t: 'Swing inside', fn: () => g.hop([0, TRUCK.floor, -3.4], .6, .3) } : { k: 'E', t: 'Force the rear lock', hold: 7, id: 'lock', fn: () => g.toHost('open', { how: 'roof' }) });
+    const T = g.C.v, m = g.m, L = P.tl, roof = L[1] > 3; if (roof && L[2] > 3.2 && T.seats[0] === 'ai') o.push({ k: 'E', t: 'Throw the driver out', hold: 1.4 * g.wary('jump'), id: 'jack', fn: () => g.toHost('enter', { id: 'truck', jack: 1 }) }); else if (roof && L[2] > 3.2 && !T.seats[0]) o.push({ k: 'E', t: 'Climb into the cab', fn: () => g.toHost('enter', { id: 'truck' }) });
+    if (roof && L[2] < -2.2) o.push(m.doors ? { k: 'E', t: 'Swing inside', fn: () => g.hop([0, TRUCK.floor, -3.4], .6, .3) } : { k: 'E', t: 'Force the rear lock', hold: 7 * g.wary('roof'), id: 'lock', fn: () => g.toHost('open', { how: 'roof' }) });
     if (!roof && m.doors && L[2] < -3.2 && m.case.st !== 'vault') o.push({ k: 'E', t: 'Climb onto the roof', fn: () => g.hop([0, TRUCK.roof, -4.2], .8, .5) });
     if (!roof) { const guards = [...g.npcs.values()].some(n => n.on && n.tr && !n.dead); if (m.case.st === 'vault' && L[2] > 1.7) o.push(guards ? { k: '!', t: 'Deal with the guards first' } : g.vaultPrompt()); if (m.doors && L[2] < -2.6) { const v = g.mateCar(T.s, T.x, 15); if (v) o.push(g.jumpPrompt(v)); } } else { const v = g.mateCar(T.s, T.x, 11); if (v) o.push(g.jumpPrompt(v)); }
   },
@@ -61,7 +61,7 @@ export const truck = {
   /* ---------- the host's side: truck, guards and what ends the mission ---------- */
   host: {
     trafficTo: 14900, blockFrom: ESCAPE + 1100, blockTo: GAP.a - 900, blockEvery: 1200,
-    reset(h, cp) { h.lane = 3.6; h.wt = 5; const g = h.g; if (cp === 'chase') for (let i = 0; i < 4; i++) Object.assign(g.npcs.get('g' + i), { on: 1, tr: 1, lx: [-.4, .45, -.3, .4][i], lz: [-.6, .4, 1.5, 2.2][i], h: Math.PI, a: 'idle-a', cd: 1 + i * .4, busy: 0 }); if (cp === 'escape') { h.cop(60, -3.6); h.cop(80, 0); } },
+    reset(h, cp) { h.lane = 3.6; h.wt = 5; const g = h.g; if (h.knows('ram') && cp === 'chase') h.V('truck').hp *= 1.4; if (cp === 'chase') for (let i = 0; i < 4; i++) Object.assign(g.npcs.get('g' + i), { on: 1, tr: 1, lx: [-.4, .45, -.3, .4][i], lz: [-.6, .4, 1.5, 2.2][i], h: Math.PI, a: 'idle-a', cd: 1 + i * .4, busy: 0 }); if (cp === 'escape') { h.cop(60, -3.6); h.cop(80, 0); } },
     drop: s => s > GAP.a - 8 && s < GAP.b + 8 ? GAP.a - 40 : s, // the case never falls into the gap
     lost: (h, v, P, i) => v.s > GAP.a - 120 - i * 12 || P.s > GAP.a + 4 ? GAP.a - 28 - i * 8 : null, // police stop at the broken bridge
     event(h, k, d, P) { const g = h.g, m = g.m; if (k === 'open') { if (!m.doors) h.openDoors(P.name + ' forced the lock', d?.how); return true; } if (k === 'aboard') { m.alert = 1; return true; } },

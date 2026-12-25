@@ -9,6 +9,7 @@ import { pine, pineFar } from './plants.js';
 import { Q, onQuality } from './settings.js';
 import { L, makeRoad, Chunks } from './road.js';
 import { seaMat, seaTime, facade, wallMat } from './mumbai.js';
+import { vehicle } from './models.js';
 export { seaTime };
 const rd = makeRoad(s => elev(s)); export const { route, set: setRoute, heading, curv, at, pitch, wide } = rd;
 const box = (a, b, e, s) => smooth(a - e, a, s) * (1 - smooth(b, b + e, s));
@@ -141,6 +142,8 @@ export class World extends Chunks {
     // the closed ski lift: a timber hall over the end of the road, with the cable going up the mountain
     const h = place(LIFT, 1700), wd = m.wood; b(h, .5, 8, 38, -8.4, 4, 19, wd); b(h, .5, 8, 38, 8.4, 4, 19, wd); b(h, 17.3, 8, .5, 0, 4, 38, wd); b(h, 17.3, 2.2, .6, 0, 7, 0, wd); const r2 = new THREE.Mesh(q.gable, m.roof); r2.scale.set(20.5, 5.4, 42); r2.position.set(0, 8, 19); r2.castShadow = true; h.add(r2); const sg = std({ map: tex(cv(1024, 160, (c, w) => { c.fillStyle = '#3a2413'; c.fillRect(0, 0, w, 160); c.fillStyle = '#f3e7cf'; c.font = '700 104px "Barlow Condensed",Arial Narrow,sans-serif'; c.textAlign = 'center'; c.fillText('Skilift Mythen  ·  geschlossen', w / 2, 116); })), roughness: .7 }); b(h, 9.6, 1.5, .12, 0, 7, -.36, sg); for (const [x, z, y] of [[-6.4, 9, 1.1], [-6.4, 11, 1.1], [6.6, 14, 1.4], [6.5, 26, 1], [-6.6, 30, 1.5]]) b(h, 1.5, y, 1.4, x, y / 2, z, wd); for (const z of [8, 20, 32]) b(h, 7, .08, .3, 0, 7.6, z, m.lamp, false); lamps.push({ p: at(LIFT + 12, 0, 6.2), c: 0xffe0b0, i: 60, d: 26 });
     const wheel = new THREE.Mesh(new THREE.TorusGeometry(2.4, .16, 8, 36).rotateX(Math.PI / 2), m.steel); wheel.position.set(-13, 7, 20); h.add(wheel); b(h, .6, 7, .6, 13, 3.5, 20, m.dark); const v = []; for (const e of [-2.4, 2.4]) for (let i = 0; i < 24; i++) for (const k of [i, i + 1]) { const t = k / 24, x = 13 + t * 300, y = Math.max(7, hill(LIFT + 20, x) + 9) - Math.sin(((t * 4) % 1) * Math.PI) * 2.4; v.push(-x, y, 20 + e); } const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); h.add(new THREE.LineSegments(lg, m.wire)); for (let i = 0; i < 5; i++) { const x = 40 + i * 56; b(h, .5, 11 + hill(LIFT + 20, x), .5, x, (hill(LIFT + 20, x) + 9) / 2 - 1, 20, m.steel); b(h, .4, .4, 6.4, x, hill(LIFT + 20, x) + 9, 20, m.steel); }
+    // freight wagons waiting on the sidings
+    for (const [s, n, x] of [[2640, 5, -19.4], [14150, 6, -18.6]]) for (let i = 0; i < n; i++) { const w = place(s + i * 14.6, 1100), v = vehicle('freight_wagon'); v.position.set(-x, -.05, 0); w.add(v); }
     // a church in Sisikon
     const c = place(9240, 1500); b(c, 6, 17, 6, 24, 8.5, 0, m.fac[2]); const sp = new THREE.Mesh(new THREE.ConeGeometry(4.6, 11, 4).rotateY(Math.PI / 4), m.roof); sp.position.set(-24, 22.5, 0); sp.castShadow = true; c.add(sp); b(c, 9, 8, 17, 25, 4, 11, m.fac[0]); const cr = new THREE.Mesh(q.gable, m.roof); cr.scale.set(11, 5.5, 18.5); cr.position.set(-25, 8, 11); cr.castShadow = true; c.add(cr); const ck = new THREE.Mesh(new THREE.CircleGeometry(1.3, 32), clk); ck.position.set(-20.94, 14, 0); ck.rotation.y = Math.PI / 2; c.add(ck); this.keep.push([9222, 9264], ...STATIONS.map(p => [p.s - 21, p.s + 38]));
   }
