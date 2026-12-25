@@ -129,7 +129,7 @@ export const POLES = (s, x) => { const out = [], z = zone(s); if (z !== 'tunnel'
 const inGap = s => s > GAP.a && s < GAP.b;
 export const floorAt = (s, x) => inGap(s) ? -60 : x > -7.2 && x < 7.2 && s > GAP.a - RAMP && s <= GAP.a ? RAMP_H * ((s - GAP.a + RAMP) / RAMP) ** 1.6 : GROUND(s, x);
 export const tilt = s => s > GAP.a - RAMP && s < GAP.a ? -.17 * ((s - GAP.a + RAMP) / RAMP) : 0; // extra nose-up angle on the ramp
-export const LANES = [-3.6, 0, 3.6], OPPOSITE = [13.9, 17.5, 21.1], EDGES = [-5.9, 5.9];
+export const LANES = [-3.6, 0, 3.6], OWN = LANES, OPPOSITE = [13.9, 17.5, 21.1], EDGES = [-5.9, 5.9];
 export const light = { sun: 3.5, env: .62, dir: SUN };
 export const enter = () => { weather.wet.value = .47; Object.assign(look.expo, { value: 1 }); look.bloom.value = .55; renderer.toneMappingExposure = .92; };
 export const lighting = scene => daylight(scene, { fog: .00062, far: 170 });

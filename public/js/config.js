@@ -21,6 +21,7 @@ export const VEHICLES = {
   policesuv: car('police_suv', { w: .99, l: 2.35, h: 1.85, r: .4, vmax: 55, acc: 11.5, hp: 110, police: 1, seats: [[-.42, .72, .25], [.42, .72, .25], [-.42, .72, -.75], [.42, .72, -.75]], label: 'police SUV' }),
   policecar: car('police_sedan', { vmax: 57, acc: 12, hp: 95, police: 1, label: 'police car' }),
   truck: { glb: 'armoured_truck', w: 1.3, l: 5.6, h: 4, r: .52, vmax: 34, acc: 4.2, hp: 900, truck: 1, seats: [[-.55, 1.62, 5.1], [.55, 1.62, 5.1]], label: 'truck' },
+  train: { glb: 'train_engine', w: 1.46, l: 47, h: 4, r: .46, vmax: 30, acc: 1, hp: 9999, truck: 1, train: 1, seats: [[-.5, 2.1, 7.2], [.5, 2.1, 7.2]], label: 'train' },
 };
 export const TRUCK = { back: -4.6, front: 3.9, floor: 1.2, roof: 4.02, nose: 6.6, vaultZ: 3.4 };
 export const GAP = { a: 16200, b: 16232 }, RAMP = 20, RAMP_H = 2.3;

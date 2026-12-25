@@ -33,7 +33,7 @@ export const LIMIT = (s, x, foot) => { const z = zone(s); if (foot) return [Math
 const LAMP = 36, lampAt = s => zone(s) === 'town' && (Math.round(s) % LAMP) === 0;
 export const POLES = (s, x) => { const o = [], l = Math.round(s / LAMP) * LAMP; if (Math.abs(l - s) < 6 && lampAt(l)) o.push([l, 8.1, .14]); if (s > PLATFORM.a && s < PLATFORM.b) { const c = Math.round((s - 2865) / 12) * 12 + 2865; if (c >= 2865 && c <= 2985 && Math.abs(c - s) < 4) o.push([c, -9.8, .12]); } return o; };
 export const floorAt = (s, x) => GROUND(s, x), tilt = () => 0;
-export const LANES = [2.7, -2.7], OPPOSITE = [-2.7], EDGES = [-5.1, 5.1];
+export const LANES = [2.7, -2.7], OWN = [2.7], OPPOSITE = [-2.7], EDGES = [-5.1, 5.1];
 export const light = { sun: 1.9, env: 1.5, dir: MOON };
 export const lighting = scene => moonlight(scene, { moon: light.sun, env: light.env });
 export const enter = () => { weather.wet.value = .30; look.expo.value = 1.32; look.bloom.value = .8; renderer.toneMappingExposure = 1.25; };
