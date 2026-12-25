@@ -43,6 +43,15 @@ def body(c):
         for q in ([f'l-{n}', f'r-{n}'] if f'l-{n}' in keys else [n]): target(v, keys[q], w)
     return v
 
+FACE = {'blink': [('eye-left-closure', 1), ('eye-right-closure', 1)], 'talk': [('mouth-open', .62), ('mouth-part-later', .25)]}
+def faces(v):  # the same body with each expression applied
+    out = {}
+    for n, l in FACE.items():
+        q = v.copy()
+        for k, w in l: target(q, f'expression/units/caucasian/{k}', w)
+        out[n] = q
+    return out
+
 def load_part(folder, name):
     d = f'{DATA}/{folder}'; lines = open(f'{d}/{name}.mhclo', errors='ignore').read().splitlines(); sc = {}; refs = []; dele = set(); mode = None; obj = f'{name}.obj'
     for l in lines:
@@ -176,8 +185,10 @@ def cloth(folder, name, o, S=1024):
     if os.path.exists(ao): x *= (img(ao, S)[:, :, :1].astype(np.float32) / 255) ** .8
     if o.get('paint'): x = o['paint'](x, S)
     return np.clip(x, 0, 255).astype(np.uint8)
-def police(x, S):
-    x = x.astype(np.uint8).copy(); f = S / 800; cv2.putText(x, 'POLICE', (int(60 * f), int(170 * f)), cv2.FONT_HERSHEY_DUPLEX, 1.15 * f, (235, 235, 235), max(2, int(3 * f)), cv2.LINE_AA); return x
+def police(word):
+  def p(x, S):
+    x = x.astype(np.uint8).copy(); f = S / 800; cv2.putText(x, word, (int(60 * f), int(170 * f)), cv2.FONT_HERSHEY_DUPLEX, 1.15 * f, (235, 235, 235), max(2, int(3 * f)), cv2.LINE_AA); return x
+  return p
 def number(n, col):
     def p(x, S):
         x = x.astype(np.uint8).copy(); f = S / 800; c = tuple(int(v) for v in hexc(col)); cv2.putText(x, n, (int(395 * f), int(165 * f)), cv2.FONT_HERSHEY_DUPLEX, 2.3 * f, c, max(2, int(6 * f)), cv2.LINE_AA); return x
@@ -199,7 +210,7 @@ class GLB:
         if norm: d['normalized'] = True
         s.j['accessors'].append(d); return len(s.j['accessors']) - 1
     def tex(s, im, fmt='.jpg', q=88):
-        ok, e = cv2.imencode(fmt, im, [cv2.IMWRITE_JPEG_QUALITY, q] if fmt == '.jpg' else [cv2.IMWRITE_PNG_COMPRESSION, 9]); s.j['images'].append(dict(bufferView=s.view(e.tobytes()), mimeType='image/jpeg' if fmt == '.jpg' else 'image/png')); s.j['textures'].append(dict(source=len(s.j['images']) - 1, sampler=0)); return len(s.j['textures']) - 1
+        s.pics = getattr(s, 'pics', []); s.pics.append(im); ok, e = cv2.imencode(fmt, im, [cv2.IMWRITE_JPEG_QUALITY, q] if fmt == '.jpg' else [cv2.IMWRITE_PNG_COMPRESSION, 9]); s.j['images'].append(dict(bufferView=s.view(e.tobytes()), mimeType='image/jpeg' if fmt == '.jpg' else 'image/png')); s.j['textures'].append(dict(source=len(s.j['images']) - 1, sampler=0)); return len(s.j['textures']) - 1
     def mat(s, name, tex=None, nrm=None, rough=.8, mask=None, double=False, col=None, metal=0, ns=1):
         m = dict(name=name, pbrMetallicRoughness=dict(metallicFactor=metal, roughnessFactor=rough))
         if tex is not None: m['pbrMetallicRoughness']['baseColorTexture'] = dict(index=tex)
@@ -222,18 +233,20 @@ def build(name, c):
         p = load_part(o['dir'], o['name']); d = p['d']
         if o.get('sleeveless'): arm = BW[:, [IDX[f'upperarm_{s}'] for s in 'lr'] + [IDX[f'clavicle_{s}'] for s in 'lr']].sum(1); d = {i for i in d if arm[i] < .22}
         dele |= d; parts.append((o, p))
+    face = {} if c.get('lite') else faces(v); raw = []; fprims = []
     dv = np.zeros(NV, bool); dv[[i for i in dele if i < NV]] = True; fk = bodyf & ~dv[base['fvert']].all(1); prims = []
-    def emit(m, wts, mat):
-        j, w = top4(wts); prims.append(dict(attributes=dict(POSITION=G.acc((m['p'] * .1 + off).astype(np.float32), 'VEC3'), NORMAL=G.acc(m['n'].astype(np.float32), 'VEC3'), TEXCOORD_0=G.acc(m['uv'].astype(np.float32), 'VEC2'), JOINTS_0=G.acc(j, 'VEC4'), WEIGHTS_0=G.acc(w, 'VEC4')), indices=G.acc(m['i'].astype(np.uint16).reshape(-1), 'SCALAR', 34963), material=mat)); return len(m['i'])
-    n = 0; m = mesh(base, v, fk); n += emit(m, BW[m['src']], G.mat('Skin', G.tex(skin(c), q=90), rough=.56))
+    def emit(m, wts, mat, morph=None):
+        if c.get('lite'): raw.append((m, wts, mat)); return len(m['i'])
+        j, w = top4(wts); (fprims if morph else prims).append(dict(**(dict(targets=[dict(POSITION=G.acc(((q - m['p']) * .1).astype(np.float32), 'VEC3')) for q in morph]) if morph else {}), attributes=dict(POSITION=G.acc((m['p'] * .1 + off).astype(np.float32), 'VEC3'), NORMAL=G.acc(m['n'].astype(np.float32), 'VEC3'), TEXCOORD_0=G.acc(m['uv'].astype(np.float32), 'VEC2'), JOINTS_0=G.acc(j, 'VEC4'), WEIGHTS_0=G.acc(w, 'VEC4')), indices=G.acc(m['i'].astype(np.uint16).reshape(-1), 'SCALAR', 34963), material=mat)); return len(m['i'])
+    n = 0; m = mesh(base, v, fk); n += emit(m, BW[m['src']], G.mat('Skin', G.tex(skin(c), q=90), rough=.56), [q[m['src']] for q in face.values()] or None)
     def part(o, p, mat):
         nonlocal n
         pos = fit(p, v); r = p['r']; ii = r[:, :3].astype(int); ww = np.clip(r[:, 3:6], 0, 1); ww /= ww.sum(1, keepdims=True) + 1e-9; wt = (BW[ii] * ww[:, :, None]).sum(1); fc = None
         if o.get('grow'): mm = mesh(p['m'], pos); acc = np.zeros_like(pos); acc[mm['src']] = mm['n']; pos = pos + acc * o['grow']
         if o.get('sleeveless'): uvc = p['m']['texco'][p['m']['fuvs']].mean(1); fc = ~((uvc[:, 0] > .72) & (uvc[:, 1] > .60))
-        q = mesh(p['m'], pos, fc); n += emit(q, wt[q['src']], mat)
+        q = mesh(p['m'], pos, fc); fm = [fit(p, x)[q['src']] for x in face.values()] if o.get('face') and face else None; n += emit(q, wt[q['src']], mat, fm)
     for o, p in parts:
-        d = f"{DATA}/{o['dir']}"; nm = o['name']; nt = f'{d}/{nm}_normal.png'; part(o, p, G.mat(o.get('mat', nm), G.tex(cloth(o['dir'], nm, {**o, 'mask': top_mask(p['m'], fit(p, v), v[MH['joints']['pelvis____head']].mean(0)[1] + .1, 1024), 'paint': police if o.get('paint') == 'police' else number(*o['paint']) if isinstance(o.get('paint'), list) else None}), q=86), G.tex(img(nt, 512)[:, :, :3], q=84) if os.path.exists(nt) else None, rough=o.get('rough', .85), metal=o.get('metal', 0), double=True))
+        d = f"{DATA}/{o['dir']}"; nm = o['name']; nt = f'{d}/{nm}_normal.png'; part(o, p, G.mat(o.get('mat', nm), G.tex(cloth(o['dir'], nm, {**o, 'mask': top_mask(p['m'], fit(p, v), v[MH['joints']['pelvis____head']].mean(0)[1] + .1, 1024), 'paint': police(o['paint']) if isinstance(o.get('paint'), str) else number(*o['paint']) if isinstance(o.get('paint'), list) else None}), q=86), G.tex(img(nt, 512)[:, :, :3], q=84) if os.path.exists(nt) else None, rough=o.get('rough', .85), metal=o.get('metal', 0), double=True))
     def alpha(path, col=None, S=512, gain=1.0):
         x = img(path, S)
         if x.shape[2] == 3: x = np.dstack([x, np.full(x.shape[:2], 255, np.uint8)])
@@ -241,7 +254,7 @@ def build(name, c):
         if col: g = y @ np.array([.114, .587, .299], np.float32); ref = np.percentile(g[x[:, :, 3] > 128], 80); y = np.clip(g / max(ref, 1), 0, 1.7)[:, :, None] * hexc(col)
         return np.dstack([np.clip(y, 0, 255), np.clip(x[:, :, 3].astype(np.float32) * gain, 0, 255)]).astype(np.uint8)
     e = load_part('eyes/low-poly', 'low-poly'); part({}, e, G.mat('Eyes', G.tex(img(f"{DATA}/eyes/materials/{c.get('eyes', 'brown')}_eye.png", 256)[:, :, :3], q=92), rough=.12))
-    for kind, nm, col in (('eyebrows', c.get('brows', 'eyebrow001'), c.get('hair_col', '#17120f')), ('eyelashes', 'eyelashes01', '#0d0b0a')): part({}, load_part(f'{kind}/{nm}', nm), G.mat(kind, G.tex(alpha(f'{DATA}/{kind}/{nm}/{nm}.png', col, 256, 1.3), '.png'), rough=.8, mask=.38, double=True))
+    for kind, nm, col in (('eyebrows', c.get('brows', 'eyebrow001'), c.get('hair_col', '#17120f')), ('eyelashes', 'eyelashes01', '#0d0b0a')): part(dict(face=1), load_part(f'{kind}/{nm}', nm), G.mat(kind, G.tex(alpha(f'{DATA}/{kind}/{nm}/{nm}.png', col, 256, 1.3), '.png'), rough=.8, mask=.38, double=True))
     if c.get('hair'): h = c['hair']; part({}, load_part(f'hair/{h}', h), G.mat('Hair', G.tex(alpha(f'{DATA}/hair/{h}/{"afro" if h == "afro01" else h}_diffuse.png', c.get('hair_col', '#17120f'), 512, 1.25), '.png'), rough=.5, mask=.42, double=True))
     # skeleton
     B = skeleton(v, off); N = G.j['nodes']
@@ -282,7 +295,18 @@ def build(name, c):
     if c.get('balaclava'):
         ff = base['fvert']; hdw = BW[:, IDX['head']] + BW[:, IDX['neck_01']]; vm = v * .1 + off; cen = vm[ff].mean(1); sel = bodyf & (hdw[ff].min(1) > .55); hole = (np.abs(cen[:, 1] - ey) < .019) & (np.abs(cen[:, 0]) < .062) & (cen[:, 2] > ez - .045); inn = (cen[:, 2] < ez - .0) & (np.abs(cen[:, 0]) < .03) & (cen[:, 1] < ey - .03) & (cen[:, 1] > ey - .1) & (cen[:, 2] > cz) & False; sel &= ~hole & ~inn
         q = mesh(base, v, sel); acc = np.zeros_like(v); acc[q['src']] = q['n']; q = mesh(base, v + acc * .055, sel); emit(q, BW[q['src']], G.mat('Balaclava', rough=.95, col=[.008, .008, .009], double=True))
-    inv = np.stack([b['inv'].T for b in B]).astype(np.float32).reshape(-1, 16); G.j['skins'].append(dict(joints=list(range(len(B))), skeleton=0, inverseBindMatrices=G.acc(inv, 'MAT4', None))); G.j['meshes'].append(dict(name=name, primitives=prims)); N.append(dict(name=name + '_mesh', mesh=0, skin=0)); N.append(dict(name=name, children=[0, len(N) - 1], extras=dict(hip=float(next(b for b in B if b['n'] == 'pelvis')['w'][1]), height=float(top), eye=float(ey)))); G.j['scenes'][0]['nodes'] = [len(N) - 1]
+    inv = np.stack([b['inv'].T for b in B]).astype(np.float32).reshape(-1, 16); G.j['skins'].append(dict(joints=list(range(len(B))), skeleton=0, inverseBindMatrices=G.acc(inv, 'MAT4', None))); 
+    if c.get('lite'):  # one mesh, one picture: cheap enough for a crowd
+        A = np.zeros((1024, 1024, 4), np.uint8); P, NN, UV, JJ, WW, II = [], [], [], [], [], []; big, small, k0 = 0, 0, 0
+        for m_, w_, mt in raw:
+            M_ = G.j['materials'][mt]; ti = M_['pbrMetallicRoughness'].get('baseColorTexture'); im = G.pics[ti['index']] if ti else np.full((8, 8, 3), 0, np.uint8) + (np.array(M_['pbrMetallicRoughness'].get('baseColorFactor', [.02] * 4)[2::-1]) ** (1 / 2.2) * 255).astype(np.uint8)
+            if M_['name'] in ('Skin',) or (big < 2 and im.shape[0] >= 1024): x0, y0, z = big * 512, 0, 512; big += 1
+            else: x0, y0, z = small % 4 * 256, 512 + small // 4 * 256, 256; small += 1
+            t_ = cv2.resize(im, (z, z), interpolation=cv2.INTER_AREA); t_ = t_ if t_.shape[2] == 4 else np.dstack([t_, np.full((z, z), 255, np.uint8)]); A[y0:y0 + z, x0:x0 + z] = t_; j_, q_ = top4(w_); P.append(m_['p'] * .1 + off); NN.append(m_['n']); UV.append((np.clip(m_['uv'], .004, .996) * z + [x0, y0]) / 1024); JJ.append(j_); WW.append(q_); II.append(m_['i'] + k0); k0 += len(m_['p'])
+        G.j['materials'], G.j['textures'], G.j['images'] = [], [], []; prims.append(dict(attributes=dict(POSITION=G.acc(np.concatenate(P).astype(np.float32), 'VEC3'), NORMAL=G.acc(np.concatenate(NN).astype(np.float32), 'VEC3'), TEXCOORD_0=G.acc(np.concatenate(UV).astype(np.float32), 'VEC2'), JOINTS_0=G.acc(np.concatenate(JJ), 'VEC4'), WEIGHTS_0=G.acc(np.concatenate(WW), 'VEC4')), indices=G.acc(np.concatenate(II).astype(np.uint32).reshape(-1), 'SCALAR', 34963), material=G.mat('Person', G.tex(A, '.png'), rough=.8, mask=.4, double=True)))
+    G.j['meshes'].append(dict(name=name, primitives=prims)); N.append(dict(name=name + '_mesh', mesh=0, skin=0)); kids = [len(N) - 1]
+    if fprims: G.j['meshes'].append(dict(name=name + '_face', primitives=fprims, weights=[0] * len(FACE), extras=dict(targetNames=list(FACE)))); N.append(dict(name=name + '_face', mesh=1, skin=0)); kids.append(len(N) - 1)
+    N.append(dict(name=name, children=[0, *kids], extras=dict(hip=float(next(b for b in B if b['n'] == 'pelvis')['w'][1]), height=float(top), eye=float(ey)))); G.j['scenes'][0]['nodes'] = [len(N) - 1]
     G.save(f'{OUT}/{name}.glb'); print(f"{name:9s} tris {n:6d}  height {top:.2f} m  hip {next(b for b in B if b['n'] == 'pelvis')['w'][1]:.3f}  {os.path.getsize(f'{OUT}/{name}.glb') / 1e6:.2f} MB")
 
 for k, c in CAST.items():
