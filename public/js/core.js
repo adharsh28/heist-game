@@ -1,5 +1,6 @@
 // Renderer, shared textures, sky and small helpers.
 import * as THREE from 'three';
+import { detect, onQuality, saved } from './settings.js';
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -12,7 +13,7 @@ export function noise(x, y) { const i = Math.floor(x), j = Math.floor(y); let u 
 export const fbm = (x, y, o = 4) => { let a = .5, s = 0; for (let i = 0; i < o; i++) { s += a * noise(x, y); x = x * 2.03 + 17; y = y * 2.03 + 9; a *= .5; } return s; };
 
 export const canvas = document.getElementById('c');
-export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__TEST });
+export const renderer = new THREE.WebGLRenderer({ canvas, antialias: saved.level === 'low' || saved.level === 'auto', powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__TEST });
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.92;
 renderer.shadowMap.enabled = true;
@@ -20,18 +21,17 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.setClearColor(0x000000);
 { const r = renderer.render.bind(renderer); renderer.render = (...a) => { if (!window.__skip) r(...a); }; }
 
-// Adaptive resolution keeps the game smooth on laptops without a graphics card.
-export const quality = { scale: Math.min(devicePixelRatio || 1, 1.5), acc: 0, n: 0, auto: true };
-export function resize() { renderer.setPixelRatio(quality.scale); renderer.setSize(innerWidth, innerHeight, false); }
-export function tuneQuality(dt) {
-  if (!quality.auto) return;
-  quality.acc += dt; quality.n++;
-  if (quality.n < 45) return;
-  const ms = quality.acc / quality.n * 1000; quality.acc = quality.n = 0;
-  const max = Math.min(devicePixelRatio || 1, 1.5);
-  if (ms > 27 && quality.scale > .5) { quality.scale = Math.max(.5, quality.scale * .84); resize(); if (quality.scale < .62 && renderer.shadowMap.type !== THREE.PCFShadowMap) renderer.shadowMap.type = THREE.PCFShadowMap; }
-  else if (ms < 17.5 && quality.scale < max) { quality.scale = Math.min(max, quality.scale * 1.06); resize(); }
-}
+detect(renderer);
+// Two sun shadows work as a pair: a sharp one near the player and a wide one for the rest of the street. The first two
+// lights of a scene are blended by distance when their shadow strength is 3 (near) and 4 (far).
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap\[ i \][^;]+;/, `
+  { float si = directionalLightShadow.shadowIntensity, sf = ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, si > 1.5 ? 1. : si, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;
+  #if UNROLLED_LOOP_INDEX == 0
+   if ( si > 2.5 ) { vec2 pq = abs( vDirectionalShadowCoord[ 0 ].xy / vDirectionalShadowCoord[ 0 ].w - .5 ); pairK = 1. - smoothstep( .40, .49, max( pq.x, pq.y ) ); sf *= pairK; }
+  #elif UNROLLED_LOOP_INDEX == 1
+   if ( si > 3.5 ) sf *= 1. - pairK;
+  #endif
+  directLight.color *= sf; }`).replace('DirectionalLight directionalLight;', 'DirectionalLight directionalLight; float pairK = 1.;');
 
 export const cv = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
 export const tex = (c, o = {}) => { const t = new THREE.CanvasTexture(c); t.colorSpace = o.data ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = o.aniso ?? 8; if (o.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...o.repeat); } return t; };
@@ -72,16 +72,16 @@ export function makeSky() {
 }
 export const HAZE = new THREE.Color(.60, .69, .775);
 
-export function daylight(scene, { fog = .00115, shadow = 46, map = 2048, env = .62, sun = 3.5 } = {}) {
-  const { bg, env: e } = makeSky();
-  scene.background = bg; scene.environment = e; scene.environmentIntensity = env; scene.backgroundIntensity = .95;
-  if (fog) scene.fog = new THREE.FogExp2(HAZE, fog);
-  const l = new THREE.DirectionalLight(0xffe9c9, sun);
-  l.castShadow = true; l.shadow.mapSize.set(map, map); l.shadow.bias = -.0004; l.shadow.normalBias = .035; l.shadow.radius = 2.2;
-  const c = l.shadow.camera; c.left = c.bottom = -shadow; c.right = c.top = shadow; c.near = 1; c.far = 260;
-  scene.add(l, l.target);
-  l.follow = p => { const g = shadow * 2 / map * 4; l.target.position.set(Math.round(p.x / g) * g, p.y, Math.round(p.z / g) * g); l.position.copy(l.target.position).addScaledVector(SUN, 130); };
-  l.follow(V3());
-  return l;
+export function sunPair(scene, { color = 0xffe9c9, power = 3.5, shadow = 46, far = 0, dir = SUN } = {}) {
+  const l = new THREE.DirectionalLight(color, power), box = (q, r, z) => { const c = q.shadow.camera; c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = z; c.updateProjectionMatrix(); }; l.shadow.bias = -.0004; l.shadow.normalBias = .035; box(l, shadow, 260); scene.add(l, l.target); let w = null, k = 0;
+  if (far) { w = l.wide = new THREE.DirectionalLight(color, power); w.shadow.bias = -.0011; w.shadow.normalBias = .16; box(w, far, 620); w.shadow.autoUpdate = false; scene.add(w, w.target); }
+  const map = (q, n) => { if (q.shadow.mapSize.x !== n) { q.shadow.mapSize.set(n, n); q.shadow.map?.dispose(); q.shadow.map = null; } };
+  l.off = onQuality(q => { l.castShadow = q.shadows > 0; map(l, [512, 1024, 2048, 4096][q.shadows]); const on = !!w && q.shadows > 1; if (w) { w.visible = w.castShadow = on; map(w, q.shadows > 2 ? 4096 : 2048); w.shadow.needsUpdate = true; w.shadow.intensity = 4; } l.shadow.intensity = on ? 3 : 1; });
+  const put = (q, r, d, p) => { const g = r * 2 / q.shadow.mapSize.x * 4; q.target.position.set(Math.round(p.x / g) * g, p.y, Math.round(p.z / g) * g); q.position.copy(q.target.position).addScaledVector(dir, d); };
+  l.follow = p => { put(l, shadow, 130, p); if (w?.visible) { w.intensity = l.intensity; if (k++ % 4 === 0) { put(w, far, 330, p); w.updateMatrixWorld(); w.target.updateMatrixWorld(); w.shadow.needsUpdate = true; } } }; l.follow(V3()); return l;
+}
+export function daylight(scene, { fog = .00115, shadow = 46, env = .62, sun = 3.5, far = 0 } = {}) {
+  const { bg, env: e } = makeSky(); scene.background = bg; scene.environment = e; scene.environmentIntensity = env; scene.backgroundIntensity = .95; if (fog) scene.fog = new THREE.FogExp2(HAZE, fog);
+  return sunPair(scene, { power: sun, shadow, far });
 }
 export const fetchBin = async (u, on) => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); if (!r.body) { const b = await r.arrayBuffer(); on?.(b.byteLength); return b; } const rd = r.body.getReader(), a = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; a.push(value); n += value.length; on?.(value.length); } const o = new Uint8Array(n); let k = 0; for (const x of a) { o.set(x, k); k += x.length; } return o.buffer; };
