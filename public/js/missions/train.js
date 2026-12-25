@@ -118,7 +118,7 @@ export const train = {
   lamps(g) { const l = g.world.lampsFixed, P = g.me; if (!P?.tl || P.tl[1] > 3) return l; const i = car(P.tl[2]), k = Math.round((P.tl[2] - CARS[i][1]) / 4); return [...l, ...[-1, 0, 1].map(e => clamp((k + e) * 4, -10, 10)).map(z => ({ p: g.C.cars[i].localToWorld(V3(0, 2.45, z)), c: i === 3 ? 0xf4f1ea : 0xffeed8, i: 1.9, d: 8 }))]; },
   draw(g, dt) {
     { const L = g.me.tl, i = L && L[1] < 3 ? car(L[2]) : -1; g.world.snow.shelter(i < 0 ? null : g.C.cars[i].matrixWorld); }
-    g.pax.tick(dt); const T = g.C.v, P = g.me, d = g.C.near(P.s, P.x), ins = P.tl && P.tl[1] < 3, v = P.tl ? g.C.speed(P.tl[2]) : T.v; rumble(T.on ? v : 0, P.tl ? ins ? .8 : 1 : clamp(1 - d / 90, 0, 1) ** 2, ins); this.cl = (this.cl ?? 0) + v * dt; if (this.cl > 12.4) { this.cl = 0; if (P.tl || d < 40) { const k = P.tl ? .5 : .5 * (1 - d / 40); fx.clack(k); g.later(.09, () => fx.clack(k * .7)); } }
+    g.pax.tick(dt); const T = g.C.v, P = g.me, d = g.C.near(P.s, P.x), ins = P.tl && P.tl[1] < 3, v = P.tl ? g.C.speed(P.tl[2]) : T.v; rumble(T.on && !g.over ? v : 0, P.tl ? ins ? .8 : 1 : clamp(1 - d / 90, 0, 1) ** 2, ins); this.cl = (this.cl ?? 0) + v * dt; if (this.cl > 12.4) { this.cl = 0; if (P.tl || d < 40) { const k = P.tl ? .5 : .5 * (1 - d / 40); fx.clack(k); g.later(.09, () => fx.clack(k * .7)); } }
     const m = g.m; this.snowslide(g, dt); for (const b of g.sigs) { const on = m.sig === b.s; b.r.emissiveIntensity = on ? 9 : .15; b.g.emissiveIntensity = on ? .15 : 6; }
     if (m.av && !m.avd && !P.tl && P.hp > 0 && P.s < m.av && P.s > AVALANCHE - 90 && !(P.sno > g.t)) { P.sno = g.t + 4; g.ui.pop('Buried by the snow'); if (P.mode === 'seat' && P.seat === 0) g.toHost('dmg', { id: P.veh, n: 999 }); g.hurtMe(75, 'fall'); g.shake = 1; }
   },
