@@ -68,3 +68,4 @@ export function shots(ui, drone, leader) {
   return L;
 }
 export { cam as filmCam };
+export const speak = (who, d) => { const p = who === 'client' ? S.cabin?.c : S[Object.keys(WHO).find(k => WHO[k] === who)]?.p; if (p) p.talk = d; }; // moves the mouth of whoever has the line

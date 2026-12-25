@@ -5,7 +5,7 @@ import { draw, resize, tune, cut } from './gfx.js';
 import { saved, Q, choose, change } from './settings.js';
 import { settingsPanel, fpsMeter } from './settings-ui.js';
 import { loadAll, loadPack, person } from './models.js';
-import { buildSets, shots, castFilm, filmCam, focus } from './cinema.js';
+import { buildSets, shots, castFilm, filmCam, focus, speak } from './cinema.js';
 import { Game } from './game.js';
 import { Net } from './net.js';
 import { CREW } from './config.js';
@@ -30,7 +30,7 @@ if (matchMedia('(pointer:coarse)').matches) body.classList.add('touch'); for (co
 /* ---------- HUD ---------- */
 const NAMES = { client: 'Unknown caller', guard: 'Truck guard', rane: 'Inspector Leela Rane' };
 const ui = {
-  say(w, l, d = 0) { const e = $('say'); e.hidden = !w; if (!w) return; if (d && game) for (const P of game.players.values()) if (P.char === w) P.p.talk = d; text($('who'), CREW[w]?.name ?? NAMES[w] ?? w); text($('line'), l); sayT = d; },
+  say(w, l, d = 0) { const e = $('say'); e.hidden = !w; if (!w) return; if (mode === 'film' && l) speak(w, clamp(l.length * .06, .8, 4)); if (d && game) for (const P of game.players.values()) if (P.char === w) P.p.talk = d; text($('who'), CREW[w]?.name ?? NAMES[w] ?? w); text($('line'), l); sayT = d; },
   place(a, b) { const e = $('place'); e.hidden = !a; if (a) { text($('p1'), a); text($('p2'), b); e.style.animation = 'none'; e.offsetWidth; e.style.animation = ''; } },
   ring() { const e = $('ring'); e.classList.remove('go'); e.offsetWidth; e.classList.add('go'); }, names(w, ids) { const n = $('names'); n.hidden = !w; if (!w) return; if (n.childElementCount !== ids.length) n.replaceChildren(...ids.map(i => { const s = document.createElement('span'); s.dataset.id = i; s.textContent = CREW[i].name; return s; })); for (const c of n.children) c.className = c.dataset.id === w ? 'on' : ''; },
   goal(a, b) { $('goal').hidden = !a; if (a) { text($('g1'), a); text($('g2'), b || ''); } }, meter(l, v, r, bad) { const e = $('meter'); e.hidden = !l; if (!l) return; text($('ml'), l); text($('mr'), r); $('mb').style.transform = `scaleX(${clamp(v, 0, 1)})`; e.className = bad ? 'bad' : ''; },
