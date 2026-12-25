@@ -113,7 +113,7 @@ export class World extends Chunks {
       if (z === 'marine') this.deco(g, s0, r); else if (!tun) this.city(g, s0, r, trees, hue, z);
     }
     if (tun) this.tunnel(g, s0, add);
-    this.inst(g, q.lamp, m.steel, lamps); { const P = palm(), B = hedge(); this.inst(g, P.geo, P.mat, palms); this.inst(g, B.geo, B.mat, bush, Q.shadows > 2); } this.inst(g, q.tetra, m.rock, rocks, false); trees.forEach((l, k) => { const t = tree(k); this.inst(g, t.geo, t.mat, l); });
+    this.inst(g, q.lamp, m.steel, lamps); { const P = palm(), B = hedge(); this.inst(g, P.geo, P.mat, palms); this.inst(g, B.geo, B.mat, bush, Q.shadows > 2); } this.small(this.inst(g, q.tetra, m.rock, rocks, false)); trees.forEach((l, k) => { const t = tree(k); this.inst(g, t.geo, t.mat, l); });
     if (i % 7 === 3 && !tun) this.gantry(g, s0 + 60, z === 'coast' ? (mid > route.m.worli ? 'worli' : 'coast') : z === 'khar' ? null : z); if (z === 'spur' && this.gap && Math.floor((this.gap.a - 330) / L) === i) this.gantry(g, this.gap.a - 330, 'spur');
     this.scene.add(g); return g;
   }
