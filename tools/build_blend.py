@@ -3,7 +3,7 @@ import bpy,json,math,os,sys
 from mathutils import Vector
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','public','assets')+'/';M=R+'models/';OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender','heist-game.blend')
 bpy.ops.wm.read_factory_settings(use_empty=True)
-S1=bpy.context.scene;S1.name='1 Characters';S2=bpy.data.scenes.new('2 Vehicles');S3=bpy.data.scenes.new('3 World - Mumbai')
+S1=bpy.context.scene;S1.name='1 Characters';S2=bpy.data.scenes.new('2 Vehicles');S3=bpy.data.scenes.new('3 World - Mumbai');S4=bpy.data.scenes.new('4 World - Swiss Alps')
 def use(s):bpy.context.window.scene=s if bpy.context.window else s
 def sky(s,strength=.9,col=(.55,.68,.86)):
     w=bpy.data.worlds.new(s.name+' sky');s.world=w;w.use_nodes=True;nt=w.node_tree;bg=nt.nodes.get('Background') or nt.nodes.new('ShaderNodeBackground');bg.inputs[1].default_value=strength
@@ -32,7 +32,12 @@ def label(s,t,p,size=.3,rx=math.pi/2,rz=0,m=None):
     if m:c.materials.append(m)
     link(s,o)
 ink=mat('Label',(.9,.86,.75),.6);floor=mat('Studio floor',(.16,.17,.17),.45)
-for s in (S1,S2,S3):sky(s);sun(s);s.render.engine='CYCLES';s.cycles.samples=24;s.cycles.use_denoising=True;s.render.resolution_x=1600;s.render.resolution_y=900;s.view_settings.view_transform='AgX';s.view_settings.look='AgX - Medium High Contrast';s.view_settings.exposure=.15;s.unit_settings.system='METRIC';s.cycles.max_bounces=5
+for s in (S1,S2,S3,S4):
+    sky(s,*((.9,) if s is not S4 else (.12,)));
+    if s is not S4:sun(s)
+    else:
+        l=bpy.data.lights.new('Moon','SUN');l.energy=1.6;l.color=(.72,.82,1);l.angle=math.radians(.5);o=bpy.data.objects.new('Moon',l);o.rotation_euler=Vector((.60,-.64,.47)).to_track_quat('Z','Y').to_euler();link(s,o)
+    s.render.engine='CYCLES';s.cycles.samples=24;s.cycles.use_denoising=True;s.render.resolution_x=1600;s.render.resolution_y=900;s.view_settings.view_transform='AgX';s.view_settings.look='AgX - Medium High Contrast';s.view_settings.exposure=.15;s.unit_settings.system='METRIC';s.cycles.max_bounces=5
 # ---- 1 characters
 plane(S1,'Floor',60,floor)
 acts={}
@@ -44,26 +49,27 @@ for a in list(bpy.data.actions):
 for o in obs:bpy.data.objects.remove(o,do_unlink=True)
 print('actions',len(acts),sorted(acts)[:5])
 cast=[('Kabir, leader','kabir','idle-foldarms'),('Arjun, hacker','arjun','idle-a'),('Dev, driver','dev','idle-talkingphone'),('Vikram, fighter','vikram','fighting-idle'),('Sameer, climber','sameer','idle-a'),('Zoya, rider','zoya','idle-foldarms'),('Meera, medic','meera','idle-a'),('Tara, shooter','tara','idle-subtle'),('Truck guard','guard','fighting-idle'),('Police officer','cop','idle-a'),('Unknown caller','caller','idle-talkingphone')]
+cast+=[('Inspector Rane','rane','idle-foldarms'),('Swiss officer','alpcop','idle-a'),('Special unit','riot','fighting-idle'),('Train guard','railguard','idle-a'),('Conductor','conductor','idle-subtle')]+[(f'Passer-by {i}',f'civ{i}','walk' if i%2 else 'idle-a') for i in range(1,7)]
 for i,(n,f,a) in enumerate(cast):
     obs=imp(M+'characters/'+f+'.glb',S1);arm=next(o for o in obs if o.type=='ARMATURE');nm=n.split(',')[0];arm.name=nm
     for o in obs:
         if o.type=='MESH' and o.parent!=arm and not o.vertex_groups:bpy.data.objects.remove(o,do_unlink=True)
     obs=[o for o in obs if o.name in bpy.data.objects] if False else [o for o in bpy.data.objects if o==arm or o.parent==arm]
-    coll(S1,n,obs);arm.location=((i-5)*1.05,0,0)
+    coll(S1,n,obs);X=(i%11-5)*1.05;Y=2.6*(i//11);arm.location=(X,Y,0)
     ad=arm.animation_data or arm.animation_data_create();ad.action=acts.get(a) or next(iter(acts.values()))
     try:
         if ad.action_suitable_slots:ad.action_slot=ad.action_suitable_slots[0]
     except Exception as e:print(e)
-    arm.show_in_front=False;arm.hide_render=True;label(S1,n,((i-5)*1.05,-.75,.02),.15,0,0,ink)
+    arm.show_in_front=False;arm.hide_render=True;label(S1,n,(X,Y-.75,.02),.15,0,0,ink)
 S1.frame_start=1;S1.frame_end=72;S1.frame_set(12);cam(S1,(0,-10.4,1.75),(0,0,.92),30)
 # ---- 2 vehicles
 plane(S2,'Floor',200,floor)
-veh=[('red_coupe','Red coupe',-9,0),('graphite_coupe','Graphite coupe',-5.4,0),('blue_bike','Blue superbike',-2.9,0),('yellow_bike','Yellow superbike',-.9,0),('armoured_truck','Armoured truck',2.8,1),('police_suv','Police SUV',6.6,0),('police_sedan','Police sedan',9.4,0),('escort_suv','Escort SUV',-9,8.5),('hatchback','Hatchback',-5.6,8.5),('van','Van',9.4,8.5),('steel_case','Steel case',5,5),('airliner','Airliner',0,42)]
+veh=[('red_coupe','Red coupe',-9,0),('graphite_coupe','Graphite coupe',-5.4,0),('blue_bike','Blue superbike',-2.9,0),('yellow_bike','Yellow superbike',-.9,0),('armoured_truck','Armoured truck',2.8,1),('police_suv','Police SUV',6.6,0),('police_sedan','Police sedan',9.4,0),('escort_suv','Escort SUV',-9,8.5),('hatchback','Hatchback',-5.6,8.5),('van','Van',9.4,8.5),('steel_case','Steel case',5,5),('train_engine','Night train engine',-24,-22),('train_coach','Night train coach',-17,-22),('train_secure','Night train secure coach',-10,-22),('freight_wagon','Freight wagon',-3,-22),('helicopter','Police helicopter',6,-20),('airliner','Airliner',0,42)]
 for f,n,x,y in veh:
     obs=imp(M+'vehicles/'+f+'.glb',S2);roots=[o for o in obs if o.parent is None or o.parent not in obs];e=bpy.data.objects.new(n,None);link(S2,e)
     for o in roots:o.parent=e
-    coll(S2,n,obs+[e]);e.location=(x,y,2.95 if f=='airliner' else 0);e.rotation_euler=(0,0,math.radians(28 if f not in('airliner','armoured_truck') else 0))
-    label(S2,n,(x,y-3.6 if f!='airliner' else y-24,.02),.2,0,0,ink)
+    coll(S2,n,obs+[e]);e.location=(x,y,2.95 if f=='airliner' else 0);e.rotation_euler=(0,0,math.radians(28 if f not in('airliner','armoured_truck') and not f.startswith(('train','freight')) else 0))
+    label(S2,n,(x,y-(24 if f=='airliner' else 13.5 if f.startswith(('train','freight')) else 7 if f=='helicopter' else 3.6),.02),.2,0,0,ink)
 cam(S2,(-3.5,-19,5.2),(.4,1,1.1),27)
 # ---- 3 world
 j=json.load(open(R+'data/route.json'));P=j['pts'];st=j['step']
@@ -86,8 +92,15 @@ for src,s,x in ((red,760,0),(tr,800,3.6),(bpy.data.objects['Blue superbike'],770
     m=mathutils.Matrix.Translation(p)@mathutils.Matrix.Rotation(ang+inv,4,'Z')@mathutils.Matrix.Translation(-src.location);e.matrix_world=m;link(S3,e)
 p,_=at(742,-3.5,8.2);t,_=at(830,2,6);cam(S3,p,t,32)
 cp=bpy.data.cameras.new('Sea Link view');cp.lens=30;cp.clip_end=12000;co=bpy.data.objects.new('Camera Sea Link',cp);p,_=at(12560,-150,58);t,_=at(12930,0,32);co.location=p;co.rotation_euler=(t-p).to_track_quat('-Z','Y').to_euler();link(S3,co)
-for tx,b in (('How to use this file','Three scenes, chosen from the scene menu at the top right of Blender:\n1 Characters, 2 Vehicles, 3 World - Mumbai.\n\nSet the viewport to Material Preview (Z, then 2) to see textures.\n\nCredits\nRoad map (c) OpenStreetMap contributors, ODbL. Building shapes are original, not surveyed.\nThe Worli stretch between 18.985 N and 19.013 N is approximated.\nCoupe: "Car Concept" (c) Darmstadt Graphics Group, CC BY 4.0, simplified and recoloured.\nPeople: MakeHuman, CC0, original faces. Motion: Mesh2Motion, CC0.\n'),):
+# ---- 4 world: the lake road at Sisikon
+obs=imp(M+'world/axenstrasse.glb',S4);coll(S4,'Axenstrasse at Sisikon',obs)
+lake=mat('Lake Uri',(.006,.014,.028),.1);la=plane(S4,'Lake Uri',14000,lake);la.location=(0,0,-8.2)
+jA=json.load(open(R+'data/route_alps.json'));PA=jA['pts'];o0=PA[924];cu=bpy.data.curves.new('Axenstrasse centreline (OpenStreetMap)','CURVE');cu.dimensions='3D';sp=cu.splines.new('POLY');pts=PA[::3];sp.points.add(len(pts)-1)
+for q,p in zip(sp.points,pts):q.co=(p[0]-o0[0],-(p[1]-o0[1]),25,1)
+cu.bevel_depth=2;cu.materials.append(bpy.data.materials['Route line']);ro=bpy.data.objects.new('Axenstrasse centreline (OpenStreetMap)',cu);link(S4,ro);ro.hide_render=True
+cam(S4,(16,150,16),(2,-60,4),28)
+for tx,b in (('How to use this file','Four scenes, chosen from the scene menu at the top right of Blender:\n1 Characters, 2 Vehicles, 3 World - Mumbai, 4 World - Swiss Alps.\n\nSet the viewport to Material Preview (Z, then 2) to see textures.\n\nCredits\nRoad map (c) OpenStreetMap contributors, ODbL. Building shapes are original, not surveyed.\nThe Worli stretch between 18.985 N and 19.013 N is approximated.\nCoupe: "Car Concept" (c) Darmstadt Graphics Group, CC BY 4.0, simplified and recoloured.\nPeople: MakeHuman, CC0, original faces. Motion: Mesh2Motion, CC0.\n'),):
     x=bpy.data.texts.new(tx);x.write(b)
 bpy.ops.file.pack_all();bpy.context.window.scene=S1
 bpy.ops.wm.save_as_mainfile(filepath=OUT,compress=True);print('SAVED',os.path.getsize(OUT)/1e6)
-for s in (S1,S2,S3):print(s.name,len(s.objects))
+for s in (S1,S2,S3,S4):print(s.name,len(s.objects))
