@@ -38,38 +38,39 @@ export const tex = (c, o = {}) => { const t = new THREE.CanvasTexture(c); t.colo
 export const grain = (g, w, h, amt, seed = 1) => { const d = g.getImageData(0, 0, w, h), r = rng(seed); for (let i = 0; i < d.data.length; i += 4) { const n = (r() - .5) * amt; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } g.putImageData(d, 0, 0); };
 export const std = o => new THREE.MeshStandardMaterial(o);
 
-/* 3 pm sky: sun fairly high, warm light, broken cumulus. Painted once, then reused as background and reflections. */
-export const SUN = V3(.66, .56, .5).normalize();
-let skyCache;
-export function makeSky() {
-  if (skyCache) return skyCache;
-  const rt = new THREE.WebGLRenderTarget(2048, 1024, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace });
-  const m = new THREE.ShaderMaterial({
-    uniforms: { sun: { value: SUN } }, depthTest: false,
-    vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `varying vec2 u;uniform vec3 sun;
+/* The sky is painted once, then reused as background and as light in every reflection. */
+export const SUN = V3(.66, .56, .5).normalize(), MOON = V3(.60, .47, .64).normalize();
+const GLSKY = `varying vec2 u;uniform vec3 sun;
     float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
     float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     float f(vec2 p){float a=.5,s=0.;for(int i=0;i<7;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
-    void main(){float ph=(u.x-.5)*6.2831853,th=(u.y-.5)*3.14159265;vec3 d=vec3(cos(th)*cos(ph),sin(th),cos(th)*sin(ph));
-      float y=max(d.y,0.);float sd=max(dot(d,sun),0.);
+    void main(){float ph=(u.x-.5)*6.2831853,th=(u.y-.5)*3.14159265;vec3 d=vec3(cos(th)*cos(ph),sin(th),cos(th)*sin(ph));float y=max(d.y,0.);float sd=max(dot(d,sun),0.);vec3 c;`;
+function bakeSky(code, sun) {
+  const rt = new THREE.WebGLRenderTarget(2048, 1024, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace }), m = new THREE.ShaderMaterial({ uniforms: { sun: { value: sun } }, depthTest: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: GLSKY + code + 'gl_FragColor=vec4(c,1.);}' });
+  const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
+  renderer.setRenderTarget(rt); renderer.render(s, new THREE.Camera()); renderer.setRenderTarget(null);
+  const t = rt.texture; t.mapping = THREE.EquirectangularReflectionMapping; t.minFilter = t.magFilter = THREE.LinearFilter; const p = new THREE.PMREMGenerator(renderer), env = p.fromEquirectangular(t).texture; p.dispose(); renderer.toneMapping = tm; return { bg: t, env };
+}
+let skyCache, nightCache;
+/* 3 pm: sun fairly high, warm light, broken cumulus. */
+export const makeSky = () => skyCache ??= bakeSky(`
       vec3 zen=vec3(.085,.2,.48),hor=vec3(.60,.70,.80);
-      vec3 c=mix(hor,zen,1.-pow(1.-y,2.6));
+      c=mix(hor,zen,1.-pow(1.-y,2.6));
       c+=vec3(1.,.72,.42)*(.16*pow(sd,6.)+.5*pow(sd,60.))+vec3(1.,.95,.85)*smoothstep(.9994,.9998,sd)*40.;
       if(d.y>.015){vec2 p=d.xz/(d.y+.12)*1.25+vec2(3.1,7.7);float q=f(p+f(p*.7)*.6);float cov=smoothstep(.50,.72,q);
         vec2 l=normalize(sun.xz)*.09;float q2=f(p+l+f((p+l)*.7)*.6);float lit=clamp(.62+(q-q2)*3.2,0.,1.);
         vec3 cl=mix(vec3(.50,.56,.66),vec3(1.25,1.17,1.05),lit);cl+=vec3(1.,.8,.55)*pow(sd,10.)*.6;
         c=mix(c,cl,cov*smoothstep(.015,.16,d.y)*.92);}
-      if(d.y<0.){c=mix(hor,vec3(.17,.155,.11),smoothstep(0.,-.09,d.y));}
-      gl_FragColor=vec4(c,1.);}` });
-  const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m));
-  const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
-  renderer.setRenderTarget(rt); renderer.render(s, new THREE.Camera()); renderer.setRenderTarget(null);
-  const t = rt.texture; t.mapping = THREE.EquirectangularReflectionMapping; t.minFilter = t.magFilter = THREE.LinearFilter;
-  const p = new THREE.PMREMGenerator(renderer), env = p.fromEquirectangular(t).texture; p.dispose();
-  renderer.toneMapping = tm;
-  return skyCache = { bg: t, env };
-}
+      if(d.y<0.){c=mix(hor,vec3(.17,.155,.11),smoothstep(0.,-.09,d.y));}`, SUN);
+/* Winter night: a bright moon, stars, thin cloud with a silver edge. */
+export const makeNight = () => nightCache ??= bakeSky(`
+      vec3 zen=vec3(.012,.024,.066),hor=vec3(.062,.098,.17);
+      c=mix(hor,zen,1.-pow(1.-y,3.2));
+      for(int k=0;k<2;k++){float g=k==0?230.:420.;vec2 a=vec2(ph*cos(th),th)*g/6.2831853*2.,i=floor(a),q=fract(a)-.5;float r=h(i+float(k)*17.);if(r>.93){vec2 o=(vec2(h(i+3.1),h(i+7.7))-.5)*.6;float b=smoothstep(.22,.0,length(q-o))*pow((r-.93)/.07,3.);c+=mix(vec3(1.,.86,.7),vec3(.72,.85,1.),h(i+9.))*b*(k==0?1.5:.6)*smoothstep(.02,.3,d.y);}}
+      float disc=smoothstep(.99955,.99968,sd);c+=vec3(.42,.52,.70)*(.10*pow(sd,8.)+.35*pow(sd,90.)+.9*pow(sd,1400.));
+      vec2 mp=(d.xz-sun.xz)*46.;c=mix(c,vec3(5.6,5.7,5.4)*(.62+.5*f(mp+4.)),disc);
+      if(d.y>.01){vec2 p=d.xz/(d.y+.16)*1.1+vec2(9.1,2.3);float q=f(p+f(p*.7)*.7);float cov=smoothstep(.54,.80,q)*smoothstep(.01,.2,d.y);vec3 cl=mix(vec3(.040,.056,.094),vec3(.34,.40,.52),pow(sd,5.)*.9+.12);c=mix(c,cl,cov*.8);}
+      if(d.y<0.){c=mix(hor,vec3(.055,.072,.105),smoothstep(0.,-.12,d.y));}`, MOON);
 export const HAZE = new THREE.Color(.60, .69, .775);
 
 export function sunPair(scene, { color = 0xffe9c9, power = 3.5, shadow = 46, far = 0, dir = SUN } = {}) {
@@ -85,3 +86,7 @@ export function daylight(scene, { fog = .00115, shadow = 46, env = .62, sun = 3.
   return sunPair(scene, { power: sun, shadow, far });
 }
 export const fetchBin = async (u, on) => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); if (!r.body) { const b = await r.arrayBuffer(); on?.(b.byteLength); return b; } const rd = r.body.getReader(), a = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; a.push(value); n += value.length; on?.(value.length); } const o = new Uint8Array(n); let k = 0; for (const x of a) { o.set(x, k); k += x.length; } return o.buffer; };
+export function moonlight(scene, { fog = .00052, shadow = 46, env = 1.5, moon = 1.9, far = 170 } = {}) {
+  const { bg, env: e } = makeNight(); scene.background = bg; scene.environment = e; scene.environmentIntensity = env; scene.backgroundIntensity = 1; scene.fog = new THREE.FogExp2(new THREE.Color(.040, .062, .108), fog);
+  return sunPair(scene, { color: 0xb9ccff, power: moon, shadow, far, dir: MOON });
+}

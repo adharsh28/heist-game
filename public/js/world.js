@@ -1,6 +1,7 @@
-// The place the mission happens in. useWorld() switches every module that imports from here to another city.
+// The place the mission happens in. useWorld() switches every module that imports from here to another place.
 import * as mumbai from './mumbai.js';
-export const WORLDS = { mumbai };
-export let at, heading, curv, pitch, zone, route, GROUND, LIMIT, POLES, World, seaTime, name;
-export function useWorld(n) { const w = WORLDS[n]; ({ at, heading, curv, pitch, zone, route, GROUND, LIMIT, POLES, World, seaTime } = w); name = n; }
-useWorld('mumbai');
+import * as alps from './alps.js';
+export const WORLDS = { mumbai, alps };
+export let at, heading, curv, pitch, zone, route, GROUND, LIMIT, POLES, World, seaTime, floorAt, tilt, LANES, OPPOSITE, EDGES, light, lighting, name;
+export function useWorld(n) { const w = WORLDS[n]; ({ at, heading, curv, pitch, zone, route, GROUND, LIMIT, POLES, World, seaTime, floorAt, tilt, LANES, OPPOSITE, EDGES, light, lighting } = w); w.enter(); name = n; return w; }
+({ at, heading, curv, pitch, zone, route, GROUND, LIMIT, POLES, World, seaTime, floorAt, tilt, LANES, OPPOSITE, EDGES, light, lighting } = mumbai); name = 'mumbai';

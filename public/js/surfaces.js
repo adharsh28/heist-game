@@ -15,9 +15,9 @@ export function hook(m, key, f) { (m.hooks ??= []).push([key, f]); m.onBeforeCom
 const put = (s, a, b) => s.replace(`#include <${a}>`, b.includes('@') ? b.replace('@', `#include <${a}>`) : `#include <${a}>\n${b}`);
 const world = s => { if (s.vertexShader.includes('varying vec3 wP')) return; s.vertexShader = put(put(s.vertexShader, 'common', 'varying vec3 wP;varying vec3 wN;'), 'project_vertex', `vec4 wq=vec4(transformed,1.);vec3 wn0=objectNormal;
 #ifdef USE_INSTANCING
- wq=instanceMatrix*wq;wn0=mat3(instanceMatrix)*wn0;
+ wq=instanceMatrix*wq;{mat3 im=mat3(instanceMatrix);wn0/=vec3(dot(im[0],im[0]),dot(im[1],im[1]),dot(im[2],im[2]));wn0=normalize(im*wn0);}
 #endif
- wP=(modelMatrix*wq).xyz;wN=normalize(mat3(modelMatrix)*wn0);`); s.fragmentShader = put(s.fragmentShader, 'common', 'varying vec3 wP;varying vec3 wN;'); };
+ wP=(modelMatrix*wq).xyz;{mat3 mm=mat3(modelMatrix);wn0/=vec3(dot(mm[0],mm[0]),dot(mm[1],mm[1]),dot(mm[2],mm[2]));wN=normalize(mm*wn0);}`); s.fragmentShader = put(s.fragmentShader, 'common', 'varying vec3 wP;varying vec3 wN;'); };
 // Lays texture `name` on a material. size = metres per tile, bump = strength of the relief, col = how much of its colour shows.
 export function surface(m, name, { size = 3, bump = 1, col = 1, rough = 1, tint = null, second = 1 } = {}) {
   return hook(m, `sf${name}${size}${bump}${col}${rough}${tint ? 1 : 0}${second}`, s => {
@@ -28,6 +28,17 @@ export function surface(m, name, { size = 3, bump = 1, col = 1, rough = 1, tint 
      diffuseColor.rgb*=mix(vec3(1.),c/sA,${col.toFixed(3)});}`);
     s.fragmentShader = put(s.fragmentShader, 'roughnessmap_fragment', `roughnessFactor=mix(roughnessFactor,clamp(sNr.b*1.08,.05,1.),${rough.toFixed(3)});`);
     s.fragmentShader = put(s.fragmentShader, 'normal_fragment_maps', `{vec2 b=(sNr.rg*2.-1.)*${bump.toFixed(3)};normal=normalize(normal+(viewMatrix*vec4(sT1*b.x-sT2*b.y,0.)).xyz);}`);
+  });
+}
+// Snow that settles on whatever faces the sky. Add it before surface(), so that the photo texture is laid first.
+export function snowcap(m, { lo = .45, hi = .72, size = 2.6, mask = 0 } = {}) {
+  return hook(m, `cap${lo}${hi}${size}${mask}`, s => {
+    world(s); Object.assign(s.uniforms, { cS: { value: T.snow_n }, cZ: { value: T.noise } });
+    s.fragmentShader = put(s.fragmentShader, 'common', 'uniform sampler2D cS,cZ;float cK;vec3 cN;');
+    s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+     {float z=texture2D(cZ,wP.xz/${(size * 4.7).toFixed(2)}).g*.5+texture2D(cZ,wP.xz/${size.toFixed(2)}).b*.5;cK=smoothstep(${lo.toFixed(3)},${hi.toFixed(3)},wN.y+(z-.5)*.55);${mask ? 'cK*=smoothstep(.25,.85,vColor.r);' : ''}cN=texture2D(cS,wP.xz/${size.toFixed(2)}).rgb;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.68,.74,.82)*(.80+.28*cN.g),cK);}`);
+    s.fragmentShader = put(s.fragmentShader, 'roughnessmap_fragment', 'roughnessFactor=mix(roughnessFactor,.82,cK);');
+    s.fragmentShader = put(s.fragmentShader, 'normal_fragment_maps', `{vec2 b=(cN.rg*2.-1.)*.55;normal=normalize(mix(normal,normalize(vNormal)*(gl_FrontFacing?1.:-1.),cK*.75)+(viewMatrix*vec4(b.x,0.,b.y,0.)).xyz*cK);}`);
   });
 }
 const SSR = `uniform sampler2D tS;uniform mat4 sP;uniform float sOn;vec4 mirror(vec3 p,vec3 n){if(sOn<.5)return vec4(0.);vec3 r=reflect(normalize(p),n);if(r.z>.35)return vec4(0.);float st=.22+length(p)*.018;vec3 a=p+n*.04;for(int i=0;i<18;i++){vec3 b=a+r*st;vec4 c=sP*vec4(b,1.);vec2 q=c.xy/c.w*.5+.5;if(q.x<0.||q.x>1.||q.y>1.||q.y<0.||c.w<0.)break;float d=texture2D(tS,q).a;float k=-b.z-d;if(k>0.&&k<st*2.+.35){for(int j=0;j<4;j++){vec3 h=(a+b)*.5;c=sP*vec4(h,1.);q=c.xy/c.w*.5+.5;if(-h.z-texture2D(tS,q).a>0.)b=h;else a=h;}vec2 e=smoothstep(vec2(0.),vec2(.1),q)*smoothstep(vec2(0.),vec2(.1),1.-q);return vec4(min(texture2D(tS,q).rgb,vec3(14.)),e.x*e.y);}a=b;st*=1.24;}return vec4(0.);}`;

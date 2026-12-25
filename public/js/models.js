@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { V3, cv, tex, std, fetchBin } from './core.js';
-import { setRoute } from './mumbai.js';
+import { WORLDS } from './world.js';
 import { VEHICLES } from './config.js';
 import { loadSurfaces, skin, cloth, surface } from './surfaces.js';
 const PEOPLE = ['kabir', 'arjun', 'dev', 'vikram', 'sameer', 'zoya', 'meera', 'tara', 'caller', 'rane', 'riot', 'civ1', 'civ2', 'civ3', 'civ4', 'civ5', 'civ6'];
 // Each place adds its own people, vehicles and surfaces. They are fetched only when a mission needs them.
-const PACKS = { mumbai: { people: ['guard', 'cop'], rides: [], tex: [], mb: 1.3 }, alps: { people: ['alpcop', 'railguard', 'conductor'], rides: ['train_engine', 'train_coach', 'train_secure', 'freight_wagon', 'helicopter'], tex: ['snow_n', 'gravel_c', 'gravel_n'], mb: 3.9 } };
+const PACKS = { mumbai: { people: ['guard', 'cop'], rides: [], tex: [], route: 'route', mb: 1.3 }, alps: { people: ['alpcop', 'railguard', 'conductor'], rides: ['train_engine', 'train_coach', 'train_secure', 'freight_wagon', 'helicopter'], tex: ['snow_n', 'gravel_c', 'gravel_n'], route: 'route_alps', mb: 3.9 } };
 const RIDES = ['red_coupe', 'graphite_coupe', 'blue_bike', 'yellow_bike', 'hatchback', 'van', 'escort_suv', 'police_suv', 'police_sedan', 'armoured_truck', 'airliner', 'steel_case'];
 const lib = {}, clips = {}, scaled = {}; export const data = {};
 const G3 = new GLTFLoader(), glb = async (dir, n, tick) => { if (lib[n]) return; const b = await fetchBin(`assets/models/${dir}/${n}.glb`, tick); lib[n] = await G3.parseAsync(b, ''); if (dir === 'characters') dress(n); if (dir === 'vehicles') polish(n); };
@@ -18,10 +18,10 @@ function dress(n) { // skin, hair and cloth react to light in their own way
 function polish(n) { lib[n].scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const m = o.material; if (/glass|tint/.test(m.name)) { o.castShadow = false; m.envMapIntensity = 1.6; if (m.name === 'tint') m.opacity = .8; } if (m.name === 'Paint' && !m.isMeshPhysicalMaterial) { const k = lib.paint?.get(m) ?? new THREE.MeshPhysicalMaterial({ name: 'Paint', color: m.color, map: m.map, normalMap: m.normalMap, roughness: .38, metalness: .55, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.5 }); (lib.paint ??= new Map()).set(m, k); o.material = k; } if (m.name === 'tail') m.emissiveIntensity = .8; }); }
 export async function loadAll(on) {
   const total = 21e6; let got = 0; const tick = n => { got += n; on?.(Math.min(1, got / total)); };
-  const [rt] = await Promise.all([fetch('assets/data/route.json').then(r => r.json()), ...RIDES.map(n => glb('vehicles', n, tick)), glb('animations', 'motion_library', tick), loadSurfaces(['asphalt_c', 'asphalt_n', 'concrete_c', 'concrete_n', 'plaster_c', 'plaster_n', 'grass_c', 'grass_n', 'rock_c', 'rock_n', 'noise'], tick), ...PEOPLE.map(n => glb('characters', n, tick))]);
-  setRoute(rt); for (const c of lib.motion_library.animations) clips[c.name] = c;
+  await Promise.all([...RIDES.map(n => glb('vehicles', n, tick)), glb('animations', 'motion_library', tick), loadSurfaces(['asphalt_c', 'asphalt_n', 'concrete_c', 'concrete_n', 'plaster_c', 'plaster_n', 'grass_c', 'grass_n', 'rock_c', 'rock_n', 'noise'], tick), ...PEOPLE.map(n => glb('characters', n, tick))]);
+  for (const c of lib.motion_library.animations) clips[c.name] = c;
 }
-export async function loadPack(place, on) { const p = PACKS[place]; let got = 0; const tick = n => { got += n; on?.(Math.min(1, got / (p.mb * 1e6))); }; await Promise.all([loadSurfaces(p.tex, tick), ...p.people.map(n => glb('characters', n, tick)), ...p.rides.map(n => glb('vehicles', n, tick))]); }
+export async function loadPack(place, on) { const p = PACKS[place]; let got = 0; const tick = n => { got += n; on?.(Math.min(1, got / (p.mb * 1e6))); }; await Promise.all([fetch(`assets/data/${p.route}.json`).then(r => r.json()).then(WORLDS[place].setRoute), loadSurfaces(p.tex, tick), ...p.people.map(n => glb('characters', n, tick)), ...p.rides.map(n => glb('vehicles', n, tick))]); }
 const REF_HIP = .9375; // hip height of the motion library's own skeleton
 const clipFor = (who, n) => { const k = who + n; if (scaled[k] || !clips[n]) return scaled[k]; const c = clips[n].clone(), r = lib[who].hip / REF_HIP; for (const t of c.tracks) if (t.name === 'pelvis.position') { t.values = t.values.slice(); for (let i = 0; i < t.values.length; i++) t.values[i] *= r; } return scaled[k] = c; };
 
