@@ -6,6 +6,7 @@ import { mats } from '../mumbai.js';
 import { TRUCK, GAP, RAMP, RAMP_H, START, WORLI, ESCAPE, SAFE } from '../config.js';
 import { local, world2, turn, SEATS } from '../game.js';
 import { score } from '../audio.js';
+import { Crowd, promenade } from '../crowd.js';
 const rnd = Math.random, pick = a => a[rnd() * a.length | 0];
 
 /* The truck as something people can stand on and in. Every mission has one such carrier. */
@@ -34,7 +35,7 @@ export const truck = {
   lobby: { s: START - 5, x: .9, cars: { red: [START + 1, -1.2, .5], graphite: [START + 1.5, 4.6, -.5], bluebike: [START - 1.6, -4.6, .75], yellowbike: [START - 1.5, 7.0, -.7] } },
   flight: t => { const s = 760 + t * 8; return [s + 60, [s, -17.5, 6.4], [s + 60, 1, 5]]; }, // behind the title screen
   fresh: () => ({}),
-  build(g) { g.C = new Truck(g); g.addVeh('e0', 'escort'); g.addVeh('e1', 'escort'); for (let i = 0; i < 4; i++) g.addNpc('g' + i, 'guard'); this.ramp(g); this.house(g); },
+  build(g) { g.C = new Truck(g); g.addVeh('e0', 'escort'); g.addVeh('e1', 'escort'); for (let i = 0; i < 4; i++) g.addNpc('g' + i, 'guard'); this.ramp(g); this.house(g); g.crowd = new Crowd(g, { walk: promenade }); },
   begin(g, cp, put) {
     const V = id => g.vehs.get(id), esc = cp === 'escape', s0 = esc ? ESCAPE : START, sp = esc ? 32 : 24; put('red', s0 + 14, 0, sp); put('graphite', s0, -3.6, sp); put('bluebike', s0 + 24, 3.6, sp); put('yellowbike', s0 + 8, 3.4, sp); g.seatCrew();
     if (esc) { put('truck', s0 - 60, 3.6, 0); V('truck').hp = 0; Object.assign(g.m, { doors: 1, hack: 1, pins: 3, case: { st: 'held', by: g.net.room.host, s: 0, x: 0 } }); } else { put('truck', 690, 3.6, 24); V('truck').seats[0] = 'ai'; }

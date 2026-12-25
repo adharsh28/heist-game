@@ -8,7 +8,7 @@ import { VEHICLES } from './config.js';
 import { loadSurfaces, skin, cloth, surface } from './surfaces.js';
 const PEOPLE = ['kabir', 'arjun', 'dev', 'vikram', 'sameer', 'zoya', 'meera', 'tara', 'caller', 'rane', 'riot', 'civ1', 'civ2', 'civ3', 'civ4', 'civ5', 'civ6'];
 // Each place adds its own people, vehicles and surfaces. They are fetched only when a mission needs them.
-const PACKS = { mumbai: { people: ['guard', 'cop'], rides: [], tex: [], route: 'route', mb: 1.3 }, alps: { people: ['alpcop', 'railguard', 'conductor'], rides: ['train_engine', 'train_coach', 'train_secure', 'freight_wagon', 'helicopter'], tex: ['snow_n', 'gravel_c', 'gravel_n'], route: 'route_alps', mb: 3.9 } };
+const PACKS = { mumbai: { people: ['guard', 'cop'], rides: ['helicopter'], tex: [], route: 'route', mb: 1.3 }, alps: { people: ['alpcop', 'railguard', 'conductor'], rides: ['train_engine', 'train_coach', 'train_secure', 'freight_wagon', 'helicopter'], tex: ['snow_n', 'gravel_c', 'gravel_n'], route: 'route_alps', mb: 3.9 } };
 const RIDES = ['red_coupe', 'graphite_coupe', 'blue_bike', 'yellow_bike', 'hatchback', 'van', 'escort_suv', 'police_suv', 'police_sedan', 'armoured_truck', 'airliner', 'steel_case'];
 const lib = {}, clips = {}, scaled = {}; export const data = {};
 const G3 = new GLTFLoader(), glb = async (dir, n, tick) => { if (lib[n]) return; const b = await fetchBin(`assets/models/${dir}/${n}.glb`, tick); lib[n] = await G3.parseAsync(b, ''); if (dir === 'characters') dress(n); if (dir === 'vehicles') polish(n); };
