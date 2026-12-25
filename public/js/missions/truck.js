@@ -79,7 +79,7 @@ export const truck = {
       for (const q of g.npcs.values()) if (q !== n && q.on && q.tr && !q.dead) { const ax = n.lx - q.lx, az = n.lz - q.lz, d = Math.hypot(ax, az); if (d < .6) { n.lx += ax / (d || 1) * (.6 - d) * .5; n.lz += az / (d || 1) * (.6 - d) * .5; } } n.lx = clamp(n.lx, -.95, .95); n.lz = clamp(n.lz, -4.2, 2.6);
     },
     knock(n, d) { n.lz = clamp(n.lz + d.ks * .06, -4.2, 2.6); n.lx = clamp(n.lx - d.kx * .06, -.95, .95); },
-    rules(h) { const g = h.g, m = g.m, T = h.V('truck'); if (m.case.st === 'vault') { if (h.ai(T) && T.s > WORLI && !h.ps.some(P => P.tl) && !m.doors) return h.end(false, 'The truck reached the police yard at Worli.'); if (h.ps.length && h.ps.every(P => P.s < T.s - 900)) return h.end(false, 'You lost the truck.'); } else { const C = g.players.get(m.case.by); if (C && C.hp > 0 && C.s > SAFE + 5 && Math.abs(C.x) < 9) h.end(true); } },
+    rules(h) { const g = h.g, m = g.m, T = h.V('truck'); if (m.case.st === 'vault') { if (h.ai(T) && T.s > WORLI && !h.ps.some(P => P.tl) && !m.doors) return h.end(false, 'The truck reached the police yard at Worli.'); if (h.ps.length && h.ps.every(P => P.s < T.s - 900)) return h.end(false, 'You lost the truck.'); } else { const C = g.players.get(m.case.by); if (C && C.hp > 0 && C.s > SAFE + 5 && Math.abs(C.x) < 9) h.win(); } },
     free: h => h.lead > GAP.b, quiet: h => h.lead > GAP.a - 700, heat: h => (h.lead - ESCAPE) / 5000,
   },
 };

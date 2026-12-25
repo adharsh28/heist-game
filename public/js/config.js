@@ -20,6 +20,7 @@ export const VEHICLES = {
   escort: car('escort_suv', { w: .99, l: 2.35, h: 1.85, r: .4, vmax: 54, acc: 11, hp: 120, seats: [[-.42, .72, .25], [.42, .72, .25], [-.42, .72, -.75], [.42, .72, -.75]], label: 'escort SUV' }),
   policesuv: car('police_suv', { w: .99, l: 2.35, h: 1.85, r: .4, vmax: 55, acc: 11.5, hp: 110, police: 1, seats: [[-.42, .72, .25], [.42, .72, .25], [-.42, .72, -.75], [.42, .72, -.75]], label: 'police SUV' }),
   policecar: car('police_sedan', { vmax: 57, acc: 12, hp: 95, police: 1, label: 'police car' }),
+  prisonvan: car('van', { l: 2.33, h: 2.08, r: .35, vmax: 40, acc: 7, hp: 170, police: 1, seats: [[-.42, .75, .75], [.42, .75, .75], [-.4, .75, -.3], [.4, .75, -.3]], label: 'prison van' }),
   truck: { glb: 'armoured_truck', w: 1.3, l: 5.6, h: 4, r: .52, vmax: 34, acc: 4.2, hp: 900, truck: 1, seats: [[-.55, 1.62, 5.1], [.55, 1.62, 5.1]], label: 'truck' },
   train: { glb: 'train_engine', w: 1.46, l: 47, h: 4, r: .46, vmax: 30, acc: 1, hp: 9999, truck: 1, train: 1, seats: [[-.5, 2.1, 7.2], [.5, 2.1, 7.2]], label: 'train' },
 };

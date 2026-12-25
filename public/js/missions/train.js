@@ -169,7 +169,7 @@ export const train = {
     rules(h, dt) {
       const g = h.g, m = g.m, T = h.V('truck'); if (m.alert || m.cut) { h.al += dt; if (m.case.st === 'vault' && h.al > 34 / (1 + .15 * (h.level - 1))) m.heat = Math.max(m.heat, h.al > 95 ? 2 : 1); }
       if (m.case.st === 'vault') { if (!m.cut && T.s + 47 > BRUNNEN - 30) return h.end(false, 'The train reached Brunnen. Soldiers are taking the stone to Zürich.'); if (!m.wait && h.ps.length && h.ps.every(P => !P.tl && P.s < g.C.goal() - 1100)) return h.end(false, 'You lost the train.'); return; }
-      const H = g.players.get(m.case.by); if (!H || H.hp <= 0) return; if (!m.av && h.lead > AVALANCHE - 15 && !H.tl) { m.av = h.lead - 150; g.emit('say', ['arjun', 'The slope is coming down behind you. Go, go, go!', 4]); } if (m.av && !m.avd) { m.av += (31 + clamp((h.lead - m.av - 55) * .55, 0, 42)) * dt; if (m.av > AVALANCHE + 1050) { m.avd = 1; g.emit('pop', 'The road behind you is closed'); } } if (H.s > LIFT + 5 && Math.abs(H.x) < 8) h.end(true);
+      const H = g.players.get(m.case.by); if (!H || H.hp <= 0) return; if (!m.av && h.lead > AVALANCHE - 15 && !H.tl) { m.av = h.lead - 150; g.emit('say', ['arjun', 'The slope is coming down behind you. Go, go, go!', 4]); } if (m.av && !m.avd) { m.av += (31 + clamp((h.lead - m.av - 55) * .55, 0, 42)) * dt; if (m.av > AVALANCHE + 1050) { m.avd = 1; g.emit('pop', 'The road behind you is closed'); } } if (H.s > LIFT + 5 && Math.abs(H.x) < 8) h.win();
     },
     free: h => !!h.g.m.avd, quiet: h => h.lead > AVALANCHE - 600, heat: h => (h.lead - 4500) / 8500,
   },
