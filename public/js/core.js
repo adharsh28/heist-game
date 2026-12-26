@@ -45,11 +45,11 @@ const GLSKY = `varying vec2 u;uniform vec3 sun;
     float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     float f(vec2 p){float a=.5,s=0.;for(int i=0;i<7;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
     void main(){float ph=(u.x-.5)*6.2831853,th=(u.y-.5)*3.14159265;vec3 d=vec3(cos(th)*cos(ph),sin(th),cos(th)*sin(ph));float y=max(d.y,0.);float sd=max(dot(d,sun),0.);vec3 c;`;
+const bakes = []; export const rebake = () => bakes.forEach(f => f()); // after a restart of the graphics driver, everything that was painted on the graphics chip is gone
 function bakeSky(code, sun) {
   const rt = new THREE.WebGLRenderTarget(Q.lite ? 1280 : 2048, Q.lite ? 640 : 1024, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace }), m = new THREE.ShaderMaterial({ uniforms: { sun: { value: sun } }, depthTest: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: GLSKY + code + 'gl_FragColor=vec4(c,1.);}' });
-  const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping;
-  renderer.setRenderTarget(rt); renderer.render(s, new THREE.Camera()); renderer.setRenderTarget(null);
-  const t = rt.texture; t.mapping = THREE.EquirectangularReflectionMapping; t.minFilter = t.magFilter = THREE.LinearFilter; renderer.toneMapping = tm; let env; return { bg: t, get env() { if (!env) { const p = new THREE.PMREMGenerator(renderer), k = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; env = p.fromEquirectangular(t).texture; p.dispose(); renderer.toneMapping = k; } return env; } }; // the light in reflections is only made when a level needs it
+  const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); const flat = f => { const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; const r = f(); renderer.toneMapping = tm; return r; }, eye = new THREE.Camera(), paint = () => flat(() => { renderer.setRenderTarget(rt); renderer.render(s, eye); renderer.setRenderTarget(null); }); paint();
+  const t = rt.texture; t.mapping = THREE.EquirectangularReflectionMapping; t.minFilter = t.magFilter = THREE.LinearFilter; let env; const light = () => flat(() => { const p = new THREE.PMREMGenerator(renderer), e = p.fromEquirectangular(t).texture; p.dispose(); return e; }); bakes.push(() => { paint(); env = null; }); return { bg: t, get env() { return env ??= light(); } }; // the light in reflections is only made when a level needs it
 }
 let skyCache, nightCache, dawnCache;
 /* 3 pm: sun fairly high, warm light, broken cumulus. */
