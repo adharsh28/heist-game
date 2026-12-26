@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Q, onQuality } from './settings.js';
 const twins = new WeakMap(), scenes = new Map(), SHARED = ['emissiveIntensity', 'opacity', 'visible', 'transparent', 'depthWrite'];
 export const tint = { value: new THREE.Color(.55, .66, .8) }; // the colour of the sky, for a little shine on paint, glass and water
-const shine = s => { s.uniforms.tint = tint; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tint;').replace('#include <opaque_fragment>', `{vec3 V=normalize(vViewPosition);float f=1.-max(dot(V,normal),0.);outgoingLight+=tint*(.06+f*f*f*.6);
+const shine = s => { s.uniforms.tint = tint; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tint;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=.62;').replace('#include <opaque_fragment>', `{vec3 V=normalize(vViewPosition);float f=1.-max(dot(V,normal),0.);outgoingLight+=tint*(.06+f*f*f*.6);
 #if NUM_DIR_LIGHTS > 0
  outgoingLight+=directionalLights[0].color*pow(max(dot(normal,normalize(V+directionalLights[0].direction)),0.),70.)*.55;
 #endif

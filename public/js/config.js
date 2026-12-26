@@ -12,10 +12,18 @@ export const CREW = {
 // w,l: half sizes. seat: [x, hip height, z], x is positive to the left. The first seat drives.
 const car = (glb, o) => ({ glb, w: .92, l: 2.28, h: 1.46, r: .33, vmax: 44, acc: 8.5, hp: 100, seats: [[-.4, .5, .1], [.4, .5, .1], [-.4, .5, -.85], [.4, .5, -.85]], ...o });
 export const VEHICLES = {
-  red: car('red_coupe', { w: 1.05, l: 2.3, h: 1.15, r: .38, vmax: 56, acc: 12.5, hp: 130, seats: [[-.4, .2, -.12], [.4, .2, -.12]], open: 1, label: 'red coupe' }),
-  graphite: car('graphite_coupe', { w: 1.05, l: 2.3, h: 1.15, r: .38, vmax: 57, acc: 12.5, hp: 130, seats: [[-.4, .2, -.12], [.4, .2, -.12]], open: 1, label: 'graphite coupe' }),
-  bluebike: { glb: 'blue_bike', bike: 1, w: .42, l: 1.05, h: 1.4, r: .32, vmax: 60, acc: 15, hp: 60, seats: [[0, .9, -.27], [0, 1.0, -.62]], open: 1, label: 'blue superbike' },
-  yellowbike: { glb: 'yellow_bike', bike: 1, w: .42, l: 1.05, h: 1.4, r: .32, vmax: 60, acc: 15, hp: 60, seats: [[0, .9, -.27], [0, 1.0, -.62]], open: 1, label: 'yellow superbike' },
+  // the garage: what players can take along (see GARAGE)
+  coupe: car('red_coupe', { w: 1.05, l: 2.3, h: 1.15, r: .38, vmax: 57, acc: 12.5, hp: 130, seats: [[-.4, .2, -.12], [.4, .2, -.12]], open: 1, label: 'sports car' }),
+  bike: { glb: 'blue_bike', bike: 1, w: .42, l: 1.05, h: 1.4, r: .32, vmax: 61, acc: 15, hp: 60, seats: [[0, .9, -.27], [0, 1.0, -.62]], open: 1, label: 'motorbike' },
+  rally: car('hatchback', { w: .87, l: 1.92, h: 1.5, r: .32, vmax: 50, acc: 11.5, hp: 125, grip: 1.18, label: 'hatchback' }),
+  suv: car('escort_suv', { w: .97, l: 2.35, h: 1.85, r: .4, vmax: 52, acc: 10.5, hp: 200, mass: 1.7, seats: [[-.42, .72, .25], [.42, .72, .25], [-.42, .72, -.75], [.42, .72, -.75]], label: 'SUV' }),
+  crewvan: car('van', { w: .95, l: 2.33, h: 2.08, r: .35, vmax: 45, acc: 8.5, hp: 240, mass: 1.9, seats: [[-.42, .75, .75], [.42, .75, .75], [-.4, .75, -.3], [.4, .75, -.3]], label: 'van' }),
+  pickup: car('pickup', { w: .98, l: 2.7, h: 1.9, r: .42, vmax: 50, acc: 10, hp: 230, mass: 2, seats: [[-.42, .8, .12], [.42, .8, .12], [-.4, .8, -.42], [.4, .8, -.42]], label: 'pickup' }),
+  cargo: { glb: 'cargo_truck', heavy: 1, w: 1.1, l: 3.5, h: 3.05, r: .47, vmax: 41, acc: 6.4, hp: 520, mass: 5, seats: [[-.52, 1.18, 2.12], [.52, 1.18, 2.12]], label: 'cargo truck' },
+  rickshaw: { glb: 'rickshaw', w: .66, l: 1.4, h: 1.76, r: .23, vmax: 32, acc: 8.5, hp: 75, mass: .6, grip: 1.3, seats: [[0, .62, .28], [-.28, .66, -.62], [.28, .66, -.62]], open: 1, label: 'auto-rickshaw' },
+  speedboat: { glb: 'speedboat', boat: 1, w: 1.25, l: 3.7, h: 1.3, r: 1, vmax: 32, acc: 8, hp: 170, seats: [[-.42, .62, -.12], [.42, .62, -.12], [-.45, .62, -2.1], [.45, .62, -2.1]], open: 1, label: 'speedboat' },
+  jetski: { glb: 'jetski', boat: 1, bike: 1, w: .6, l: 1.6, h: 1.2, r: 1, vmax: 35, acc: 11, hp: 65, seats: [[0, .88, -.35], [0, .88, -.9]], open: 1, label: 'jet ski' },
+  policeboat: { glb: 'police_boat', boat: 1, police: 1, w: 1.5, l: 4.7, h: 2.4, r: 1, vmax: 34, acc: 8.5, hp: 170, mass: 1.6, seats: [[-.45, .98, -.25], [.45, .98, -.25], [-.8, .8, -2.9], [.8, .8, -2.9]], label: 'police boat' },
   hatch: car('hatchback', { w: .87, l: 1.92, h: 1.55, r: .32, vmax: 41, label: 'hatchback' }), van: car('van', { l: 2.33, h: 2.08, r: .35, vmax: 39, acc: 7, hp: 130, seats: [[-.42, .75, .75], [.42, .75, .75], [-.4, .75, -.3], [.4, .75, -.3]], label: 'van' }),
   escort: car('escort_suv', { w: .99, l: 2.35, h: 1.85, r: .4, vmax: 54, acc: 11, hp: 120, seats: [[-.42, .72, .25], [.42, .72, .25], [-.42, .72, -.75], [.42, .72, -.75]], label: 'escort SUV' }),
   policesuv: car('police_suv', { w: .99, l: 2.35, h: 1.85, r: .4, vmax: 55, acc: 11.5, hp: 110, police: 1, seats: [[-.42, .72, .25], [.42, .72, .25], [-.42, .72, -.75], [.42, .72, -.75]], label: 'police SUV' }),
@@ -23,6 +31,32 @@ export const VEHICLES = {
   prisonvan: car('van', { l: 2.33, h: 2.08, r: .35, vmax: 40, acc: 7, hp: 170, police: 1, seats: [[-.42, .75, .75], [.42, .75, .75], [-.4, .75, -.3], [.4, .75, -.3]], label: 'prison van' }),
   truck: { glb: 'armoured_truck', w: 1.3, l: 5.6, h: 4, r: .52, vmax: 34, acc: 4.2, hp: 900, truck: 1, seats: [[-.55, 1.62, 5.1], [.55, 1.62, 5.1]], label: 'truck' },
   train: { glb: 'train_engine', w: 1.46, l: 47, h: 4, r: .46, vmax: 30, acc: 1, hp: 9999, truck: 1, train: 1, seats: [[-.5, 2.1, 7.2], [.5, 2.1, 7.2]], label: 'train' },
+};
+// The five places a crew vehicle can take. Each player's own vehicle is built into one of them.
+export const SLOTS = ['red', 'graphite', 'bluebike', 'yellowbike', 'fifth'];
+export const PAINT = [0xb3170f, 0x39424a, 0x1450b8, 0xe0a010, 0xe9e8e2, 0x14663c, 0xd4540f, 0x101214], PAINT_NAMES = ['Red', 'Graphite', 'Blue', 'Yellow', 'White', 'Green', 'Orange', 'Black'];
+export const GARAGE = {
+  coupe: { kind: 'coupe', name: 'Sports car', text: 'The fastest car, and the lowest. Slides well, breaks easily.' },
+  bike: { kind: 'bike', name: 'Motorbike', text: 'Fits through every gap and pulls up to anything. One hard crash and you are on the road.' },
+  hatch: { kind: 'rally', name: 'Hatchback', text: 'Small, quick and sticks to the road. Nobody looks at it twice.' },
+  suv: { kind: 'suv', name: 'SUV', text: 'Four seats and thick doors. Good for pushing police cars aside.' },
+  van: { kind: 'crewvan', name: 'Van', text: 'Carries the whole crew. Slow away from the lights, hard to stop.' },
+  pickup: { kind: 'pickup', name: 'Pickup', text: 'Steel bumper and big wheels. Drives straight through trouble.' },
+  cargo: { kind: 'cargo', name: 'Cargo truck', text: 'Five tonnes. A roadblock is only a suggestion.' },
+  rickshaw: { kind: 'rickshaw', name: 'Auto-rickshaw', text: 'Three wheels, no doors, turns on a coin. For crews with a sense of humour.' },
+};
+export const BOATS = { speedboat: { kind: 'speedboat', name: 'Speedboat', text: 'Four seats and two engines.' }, jetski: { kind: 'jetski', name: 'Jet ski', text: 'Faster and smaller. Two seats, no cover.' } };
+// Safe houses: three for every mission. s = place along the road, x = its near wall; end = it closes off the road.
+export const SAFES = {
+  truck: [{ id: 'haji', name: 'Haji Ali garage', s: 6700, x: 28.5, text: 'A taxi workshop halfway along the coast road.', plus: 'Shortest way home', minus: 'The police are right behind you. Lose them first' },
+    { id: 'worli', name: 'Worli fishing shed', s: 10900, x: 28.5, text: 'A net store in the fishing village, just before the Sea Link.', plus: 'No bridge to cross', minus: 'Few places to shake off the police' },
+    { id: 'khar', name: 'Khar boat works', s: 17420, end: 1, text: 'A boat builder at the far end, behind the broken bridge.', plus: 'No police car can make the jump', minus: 'Long chase over the Sea Link and a 120 km/h jump' }],
+  train: [{ id: 'sisikon', name: 'Barn in Sisikon', s: 9434, x: 9.4, y: .12, text: 'A hay barn, 250 metres from the police station.', plus: 'Right beside the track', minus: 'The nearest officers can almost hear you' },
+    { id: 'brunnen', name: 'Boathouse in Brunnen', s: 15250, x: 9.4, y: .12, text: 'A winter store for rowing boats behind the village.', plus: 'You skip the avalanche slope', minus: 'Every car from Brunnen will be looking for you' },
+    { id: 'lift', name: 'Old ski lift', s: 17840, end: 1, text: 'A closed timber hall at the end of the valley road.', plus: 'The avalanche can bury the road behind you', minus: 'The longest way, and the slope is loose' }],
+  ship: [{ id: 'capdail', name: 'Garage in Cap d’Ail', s: 7450, x: 9.6, y: .12, text: 'A private garage above the sea, one tunnel out of Monaco.', plus: 'Two minutes from the harbour', minus: 'Rane expects you to stay close' },
+    { id: 'beaulieu', name: 'Villa in Beaulieu', s: 14150, x: 9.6, y: .12, text: 'An empty holiday villa with a double garage.', plus: 'Quiet street, high walls', minus: 'Ten kilometres of cliff road' },
+    { id: 'villefranche', name: 'Fishing boathouse', s: 18700, end: 1, text: 'Pierre’s boathouse on the old quay of Villefranche.', plus: 'Pierre drops his nets across the road behind you', minus: 'The whole Basse Corniche, with a helicopter above' }],
 };
 export const TRUCK = { back: -4.6, front: 3.9, floor: 1.2, roof: 4.02, nose: 6.6, vaultZ: 3.4 };
 export const GAP = { a: 16200, b: 16232 }, RAMP = 20, RAMP_H = 2.3;
