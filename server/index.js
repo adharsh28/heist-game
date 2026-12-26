@@ -25,18 +25,25 @@ export function createServer() {
   const lobby = room => cast(room, { t: 'lobby', room: rooms.view(room) });
   wss.on('error', () => { }); // the HTTP server reports the same error
   wss.on('connection', ws => {
-    let room = null, me = null, tokens = 240, last = Date.now(); ws.alive = true; ws.on('pong', () => { ws.alive = true; });
+    let room = null, me = null, tokens = 240, voice = 120, words = 6, last = Date.now(); ws.alive = true; ws.on('pong', () => { ws.alive = true; });
     const leave = () => { if (!room) return; const r = room, id = me.id; room = me = null; socks.delete(id); const h = rooms.leave(r, id); cast(r, { t: 'left', id }); if (h) cast(r, { t: 'host', id: h }); lobby(r); };
-    const enter = x => { if (x.error) return send(ws, { t: 'error', msg: x.error }); room = x.room; me = x.player; socks.set(me.id, ws); send(ws, { t: 'you', id: me.id }); lobby(room); };
+    const enter = x => { if (x.error) return send(ws, { t: 'error', msg: x.error }); room = x.room; me = x.player; socks.set(me.id, ws); send(ws, { t: 'you', id: me.id }); send(ws, { t: 'talk', chat: room.chat, plan: room.plan }); lobby(room); };
     ws.on('message', (raw, bin) => {
-      const now = Date.now(); tokens = Math.min(240, tokens + (now - last) * .16); last = now; if (bin || --tokens < 0) return; // drop floods
+      const now = Date.now(), gone = now - last; last = now; tokens = Math.min(240, tokens + gone * .16); voice = Math.min(120, voice + gone * .07); words = Math.min(6, words + gone * .0012);
+      if (bin) { if (!room || --voice < 0 || raw.length < 5 || raw.length > 4096) return; const n = Number(me.id.slice(1)), b = Buffer.allocUnsafe(raw.length + 4); b.writeUInt32LE(n, 0); raw.copy(b, 4); for (const id of room.players.keys()) { const o = id !== me.id && socks.get(id); if (o?.readyState === 1 && o.bufferedAmount < 65536) o.send(b, { binary: true, compress: false }); } return; } // a piece of someone's voice, passed on to the rest of the room
+      if (--tokens < 0) return; // drop floods
       let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object') return;
       if (!room) { if (m.t === 'create') enter(rooms.create(m.name)); else if (m.t === 'join') enter(rooms.join(m.code, m.name)); return; }
       switch (m.t) {
         case 'pick': if (!rooms.pick(room, me.id, m.char)) send(ws, { t: 'error', msg: 'Someone already chose that character.' }); lobby(room); break;
         case 'setup': if (rooms.setup(room, me.id, m)) lobby(room); break;
+        case 'ride': if (rooms.ride(room, me.id, m)) lobby(room); else if (m.with) send(ws, { t: 'error', msg: 'There is no free seat in that vehicle.' }); break;
+        case 'vote': if (rooms.vote(room, me.id, m.house)) lobby(room); break;
+        case 'chat': { if (--words < 0) { send(ws, { t: 'slow' }); words = Math.max(words, -2); break; } const c = rooms.say(room, me.id, m.text); if (c) cast(room, { t: 'chat', ...c }); break; }
+        case 'plan': { const d = rooms.draw(room, me.id, m); if (d) cast(room, { t: 'plan', ...d }); break; }
+        case 'mic': cast(room, { t: 'mic', id: me.id, on: !!m.on, codec: m.codec === 'opus' ? 'opus' : 'mulaw', opus: !!m.opus }); break;
         case 'ready': rooms.ready(room, me.id, m.v); lobby(room); break;
-        case 'start': if (rooms.start(room, me.id)) { cast(room, { t: 'start', room: rooms.view(room), seed: Math.floor(Math.random() * 1e9) }); } else send(ws, { t: 'error', msg: 'Everyone needs to be ready first.' }); break;
+        case 'start': if (rooms.start(room, me.id)) { cast(room, { t: 'start', room: rooms.view(room), seed: Math.floor(Math.random() * 1e9) }); } else send(ws, { t: 'error', msg: rooms.safe(room) ? 'Everyone needs to be ready first.' : 'Choose a safe house in the Plan tab first.' }); break;
         case 'reopen': if (rooms.reopen(room, me.id)) lobby(room); break;
         case 's': if (room.started) cast(room, { t: 's', from: me.id, d: m.d }, me.id); break; // frequent state
         case 'w': if (room.started && me.id === room.host) cast(room, { t: 'w', d: m.d }, me.id); break; // the host's world state
