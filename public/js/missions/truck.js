@@ -4,7 +4,8 @@ import { V3, clamp, damp, std, tex, cv } from '../core.js';
 import { at, heading, LIMIT, LANES } from '../world.js';
 import { mats } from '../mumbai.js';
 import { TRUCK, GAP, RAMP, RAMP_H, START, WORLI, ESCAPE, SAFE } from '../config.js';
-import { local, world2, turn, SEATS } from '../game.js';
+const AGAIN = { haji: 4800, worli: 8400, khar: ESCAPE }; // where a second try of the escape begins
+import { local, world2, turn } from '../game.js';
 import { score } from '../audio.js';
 import { Crowd, promenade } from '../crowd.js';
 const rnd = Math.random, pick = a => a[rnd() * a.length | 0];
@@ -29,17 +30,18 @@ class Truck {
 }
 
 export const truck = {
-  id: 'truck', place: 'mumbai', first: 'chase', last: 'escape', pins: 3, cop: 'cop', night: 0, safe: SAFE, start: START,
-  title: 'The red stone', where: 'Mumbai, India · 3 pm', blurb: 'An armoured truck leaves Marine Drive with the first stone in a steel case. Get it out before the truck reaches the police yard, then cross the Sea Link.', ways: ['Hack the doors', 'Climb the roof', 'Throw the driver out', 'Wreck it'], bring: 'Khar Boat Works',
-  won: 'The red stone is in the boat works at Khar.',
-  lobby: { s: START - 5, x: .9, cars: { red: [START + 1, -1.2, .5], graphite: [START + 1.5, 4.6, -.5], bluebike: [START - 1.6, -4.6, .75], yellowbike: [START - 1.5, 7.0, -.7] } },
+  id: 'truck', place: 'mumbai', first: 'chase', last: 'escape', pins: 3, cop: 'cop', night: 0, start: START, stone: 'The red stone',
+  title: 'The red stone', where: 'Mumbai, India · 3 pm', blurb: 'An armoured truck leaves Marine Drive with the first stone in a steel case. Get it out before the truck reaches the police yard at Worli, then bring it to your safe house.', ways: ['Hack the doors', 'Climb the roof', 'Throw the driver out', 'Wreck it'],
+  know: ['The truck leaves at 3 pm, 360 metres ahead of you, at 85 km/h', 'Four guards inside. Two escort cars join when they notice you', 'The vault at the front has three pins', 'The police yard at Worli is 8.5 km away. Behind its gate you lose', 'Police cars follow as soon as the case is out'],
+  span: [200, 17700], end: [WORLI, 'Police yard'], from: [690, 'Truck'],
+  lobby: { s: START - 5, x: .9, cars: { red: [START + 1, -1.2, .5], graphite: [START + 1.5, 4.6, -.5], bluebike: [START - 1.6, -4.6, .75], yellowbike: [START - 1.5, 7.0, -.7], fifth: [START + 9, 1.6, .15] } },
   flight: t => { const s = 760 + t * 8; return [s + 60, [s, -17.5, 6.4], [s + 60, 1, 5]]; }, // behind the title screen
   fresh: () => ({}),
   build(g) { g.C = new Truck(g); g.addVeh('e0', 'escort'); g.addVeh('e1', 'escort'); for (let i = 0; i < 4; i++) g.addNpc('g' + i, 'guard'); this.ramp(g); this.house(g); g.crowd = new Crowd(g, { walk: promenade }); },
   begin(g, cp, put) {
-    const V = id => g.vehs.get(id), esc = cp === 'escape', s0 = esc ? ESCAPE : START, sp = esc ? 32 : 24; put('red', s0 + 14, 0, sp); put('graphite', s0, -3.6, sp); put('bluebike', s0 + 24, 3.6, sp); put('yellowbike', s0 + 8, 3.4, sp); g.seatCrew();
+    const V = id => g.vehs.get(id), esc = cp === 'escape', s0 = esc ? AGAIN[g.m.house] ?? ESCAPE : START, sp = esc ? 32 : 24; put('red', s0 + 14, 0, sp); put('graphite', s0, -3.6, sp); put('bluebike', s0 + 24, 3.6, sp); put('yellowbike', s0 + 8, 3.4, sp); put('fifth', s0 + 36, -.4, sp); g.seatCrew();
     if (esc) { put('truck', s0 - 60, 3.6, 0); V('truck').hp = 0; Object.assign(g.m, { doors: 1, hack: 1, pins: 3, case: { st: 'held', by: g.net.room.host, s: 0, x: 0 } }); } else { put('truck', 690, 3.6, 24); V('truck').seats[0] = 'ai'; }
-    score(esc ? 'escape' : 'chase'); g.ui.say(esc ? 'arjun' : 'kabir', esc ? 'We have the case. Cross the Sea Link and jump the bridge!' : 'There is the truck. No rules. Just get me that case.', 4);
+    score(esc ? 'escape' : 'chase'); g.ui.say(esc ? 'arjun' : 'kabir', esc ? `We have the case. Take it to the ${g.safe.name}!` : 'There is the truck. No rules. Just get me that case.', 4);
   },
   // prompts while standing on or in the truck
   aboard(g, P, o) {
@@ -52,7 +54,7 @@ export const truck = {
   onFoot(g, P, o, bv) { if (bv?.id === 'truck' && g.m.doors && local(bv, P.s, P.x)[0] < -4) { o.push({ k: 'E', t: 'Climb into the truck', fn: () => g.boardTruck(0) }); return true; } },
   objective(g, P, u) {
     const m = g.m, T = g.C.v; if (m.case.st === 'vault') { const d = Math.max(0, Math.round(Math.hypot(T.s - P.s, T.x - P.x) - T.K.l)); if (P.mode === 'truck' && P.tl[1] < 3) { const n = g.guardsLeft(); u.goal(n ? 'Take out the guards' : 'Crack the vault', n ? 'Fists or pistol. Right mouse blocks.' : 'It is at the front of the truck.'); return u.meter(n ? 'Guards' : 'Vault', n ? n / 4 : m.pins / 3, n ? n + ' left' : m.pins + ' of 3 pins'); } if (!m.doors) { u.goal(T.v < 2 && T.hp <= 0 ? 'The truck has stopped. Open it' : 'Get into the truck', 'Stay close to hack the doors, climb the roof, throw the driver out, or wreck it. Your choice.'); return m.hack > 0 && d < 40 ? u.meter(d < 24 ? 'Hacking the doors' : 'Get closer to hack', m.hack, Math.floor(m.hack * 100) + '%', d >= 24) : u.meter('Truck', clamp(1 - d / 400, 0, 1), d + ' m'); } u.goal('The doors are open. Get inside', 'Pull up behind it and press E.'); return u.meter('Truck', clamp(1 - d / 100, 0, 1), d + ' m'); }
-    const C = g.players.get(m.case.by); if (P.s < GAP.a) { const d = GAP.a - P.s; if (d < 900) u.goal(Math.abs(P.v) * 3.6 > 124 ? 'Hold that speed!' : 'Go faster! 120 km/h for the jump', 'The bridge ends in ' + Math.round(d) + ' m'); else u.goal(C === P ? 'You have the case. Lose the police' : `Protect ${C?.name ?? 'the case'}`, 'Cross the Sea Link, then jump the unfinished bridge.'); g.heatMeter(); } else { const d = Math.max(0, Math.round(SAFE - P.s)); u.goal('Bring the case to the safe house', 'Khar Boat Works, straight ahead.'); u.meter('Safe house', clamp(1 - d / 1200, 0, 1), d + ' m'); }
+    const d = GAP.a - P.s; if (g.safe.end && d > 0 && d < 900) { u.goal(Math.abs(P.v) * 3.6 > 124 ? 'Hold that speed!' : 'Go faster! 120 km/h for the jump', 'The bridge ends in ' + Math.round(d) + ' m'); return g.heatMeter(); } g.homeGoal(P, u, d > 0 && g.safe.end ? 'Cross the Sea Link, then jump the unfinished bridge.' : '');
   },
   jump: { s: GAP.a, look: c => { c.position.copy(at(GAP.a + 20, -15, 4.6)); c.fov = 40; } }, // the camera waits beside the broken bridge
   ramp(g) { const w = g.world, r = w.strip.call({ o: at(GAP.a - RAMP), inGap: () => 0, rd: w.rd }, GAP.a - RAMP, [-7.1, 7.1], 10, 2, (s, x) => [(x + 7.2) / 14.4, s / 12], s => .03 + RAMP_H * ((s - GAP.a + RAMP) / RAMP) ** 1.6), m = new THREE.Mesh(r, std({ color: 0xc9a227, map: tex(cv(256, 256, c => { c.fillStyle = '#fff'; c.fillRect(0, 0, 256, 256); c.fillStyle = '#22211d'; for (let i = -256; i < 512; i += 64) { c.beginPath(); c.moveTo(i, 256); c.lineTo(i + 32, 256); c.lineTo(i + 160, 0); c.lineTo(i + 128, 0); c.fill(); } }), { repeat: [2, 2] }), side: THREE.DoubleSide, roughness: .7 })); m.position.copy(at(GAP.a - RAMP)); m.receiveShadow = true; g.scene.add(m); },
@@ -65,7 +67,7 @@ export const truck = {
     drop: s => s > GAP.a - 8 && s < GAP.b + 8 ? GAP.a - 40 : s, // the case never falls into the gap
     lost: (h, v, P, i) => v.s > GAP.a - 120 - i * 12 || P.s > GAP.a + 4 ? GAP.a - 28 - i * 8 : null, // police stop at the broken bridge
     event(h, k, d, P) { const g = h.g, m = g.m; if (k === 'open') { if (!m.doors) h.openDoors(P.name + ' forced the lock', d?.how); return true; } if (k === 'aboard') { m.alert = 1; return true; } },
-    taken(h) { h.g.emit('say', ['arjun', 'Police, all of them. Get to the Sea Link and jump the bridge!', 4]); h.block = Math.max(ESCAPE + 1100, h.lead + 900); },
+    taken(h) { h.g.emit('say', ['arjun', `Police, all of them. Get to the ${h.g.safe.name}!`, 4]); h.block = Math.max(ESCAPE + 1100, h.lead + 900); },
     carrier(h, dt) {
       const g = h.g, T = h.V('truck'), m = g.m; if (!T.on || !h.free(T)) return; if (T.hp <= 0 || !h.ai(T)) { T.v = damp(T.v, 0, .75, dt); T.steer = damp(T.steer, 0, 3, dt); T.lat = 0; g.move(T, dt); return; } const near = Math.min(...h.ps.map(P => Math.abs(P.s - T.s)), 9e9);
       if (!m.alert && near < 105) { m.alert = 1; g.emit('say', ['guard', 'Two cars, two bikes, right behind us. Step on it!', 3.4]); for (const i of [0, 1]) { const e = h.V('e' + i); Object.assign(e, { on: 1, st: 0, hp: e.K.hp, s: T.s + 34 + i * 14, x: i ? 3.4 : -3.4, y: 0, v: 22, psi: 0, lat: 0, tm: 3 + i * 2, seats: e.K.seats.map(() => null), net: null }); e.seats[0] = 'ai'; if (e.burnt) g.fixBurnt(e); } }
@@ -80,8 +82,7 @@ export const truck = {
       for (const q of g.npcs.values()) if (q !== n && q.on && q.tr && !q.dead) { const ax = n.lx - q.lx, az = n.lz - q.lz, d = Math.hypot(ax, az); if (d < .6) { n.lx += ax / (d || 1) * (.6 - d) * .5; n.lz += az / (d || 1) * (.6 - d) * .5; } } n.lx = clamp(n.lx, -.95, .95); n.lz = clamp(n.lz, -4.2, 2.6);
     },
     knock(n, d) { n.lz = clamp(n.lz + d.ks * .06, -4.2, 2.6); n.lx = clamp(n.lx - d.kx * .06, -.95, .95); },
-    rules(h) { const g = h.g, m = g.m, T = h.V('truck'); if (m.case.st === 'vault') { if (h.ai(T) && T.s > WORLI && !h.ps.some(P => P.tl) && !m.doors) return h.end(false, 'The truck reached the police yard at Worli.'); if (h.ps.length && h.ps.every(P => P.s < T.s - 900)) return h.end(false, 'You lost the truck.'); } else { const C = g.players.get(m.case.by); if (C && C.hp > 0 && C.s > SAFE + 5 && Math.abs(C.x) < 9) h.win(); } },
+    rules(h) { const g = h.g, m = g.m, T = h.V('truck'); if (m.case.st === 'vault') { if (h.ai(T) && T.s > WORLI && !h.ps.some(P => P.tl) && !m.doors) return h.end(false, 'The truck reached the police yard at Worli.'); if (h.ps.length && h.ps.every(P => P.s < T.s - 900)) return h.end(false, 'You lost the truck.'); } },
     free: h => h.lead > GAP.b, quiet: h => h.lead > GAP.a - 700, heat: h => (h.lead - ESCAPE) / 5000,
   },
 };
-export { SEATS };
