@@ -31,9 +31,11 @@ export const VEHICLES = {
   prisonvan: car('van', { l: 2.33, h: 2.08, r: .35, vmax: 40, acc: 7, hp: 170, police: 1, seats: [[-.42, .75, .75], [.42, .75, .75], [-.4, .75, -.3], [.4, .75, -.3]], label: 'prison van' }),
   truck: { glb: 'armoured_truck', w: 1.3, l: 5.6, h: 4, r: .52, vmax: 34, acc: 4.2, hp: 900, truck: 1, seats: [[-.55, 1.62, 5.1], [.55, 1.62, 5.1]], label: 'truck' },
   train: { glb: 'train_engine', w: 1.46, l: 47, h: 4, r: .46, vmax: 30, acc: 1, hp: 9999, truck: 1, train: 1, seats: [[-.5, 2.1, 7.2], [.5, 2.1, 7.2]], label: 'train' },
+  ship: { glb: 'cruise_ship', w: 8.5, l: 59, h: 22, r: .46, vmax: 11, acc: 1, hp: 9999, truck: 1, train: 1, ship: 1, seats: [[0, 9.42, 28.1]], label: 'ship' },
 };
 // The five places a crew vehicle can take. Each player's own vehicle is built into one of them.
 export const SLOTS = ['red', 'graphite', 'bluebike', 'yellowbike', 'fifth'];
+export const MOORED = ['m0', 'm1', 'm2', 'm3', 'm4']; // the same for boats
 export const PAINT = [0xb3170f, 0x39424a, 0x1450b8, 0xe0a010, 0xe9e8e2, 0x14663c, 0xd4540f, 0x101214], PAINT_NAMES = ['Red', 'Graphite', 'Blue', 'Yellow', 'White', 'Green', 'Orange', 'Black'];
 export const GARAGE = {
   coupe: { kind: 'coupe', name: 'Sports car', text: 'The fastest car, and the lowest. Slides well, breaks easily.' },
@@ -54,9 +56,9 @@ export const SAFES = {
   train: [{ id: 'sisikon', name: 'Barn in Sisikon', s: 9434, x: 9.4, y: .12, text: 'A hay barn, 250 metres from the police station.', plus: 'Right beside the track', minus: 'The nearest officers can almost hear you' },
     { id: 'brunnen', name: 'Boathouse in Brunnen', s: 15250, x: 9.4, y: .12, text: 'A winter store for rowing boats behind the village.', plus: 'You skip the avalanche slope', minus: 'Every car from Brunnen will be looking for you' },
     { id: 'lift', name: 'Old ski lift', s: 17840, end: 1, text: 'A closed timber hall at the end of the valley road.', plus: 'The avalanche can bury the road behind you', minus: 'The longest way, and the slope is loose' }],
-  ship: [{ id: 'capdail', name: 'Garage in Cap d’Ail', s: 7450, x: 9.6, y: .12, text: 'A private garage above the sea, one tunnel out of Monaco.', plus: 'Two minutes from the harbour', minus: 'Rane expects you to stay close' },
-    { id: 'beaulieu', name: 'Villa in Beaulieu', s: 14150, x: 9.6, y: .12, text: 'An empty holiday villa with a double garage.', plus: 'Quiet street, high walls', minus: 'Ten kilometres of cliff road' },
-    { id: 'villefranche', name: 'Fishing boathouse', s: 18700, end: 1, text: 'Pierre’s boathouse on the old quay of Villefranche.', plus: 'Pierre drops his nets across the road behind you', minus: 'The whole Basse Corniche, with a helicopter above' }],
+  ship: [{ id: 'capdail', name: 'Garage in Cap d’Ail', s: 7000, x: 9.6, y: .12, text: 'A private garage above the sea, one tunnel out of Monaco.', plus: 'Two minutes from the harbour', minus: 'Rane expects you to stay close' },
+    { id: 'beaulieu', name: 'Villa in Beaulieu', s: 14260, x: 9.6, y: .12, text: 'An empty holiday villa with a double garage.', plus: 'Quiet street, high walls', minus: 'Ten kilometres of cliff road' },
+    { id: 'villefranche', name: 'Fishing boathouse', s: 17190, end: 1, text: 'Pierre’s boathouse on the old quay of Villefranche.', plus: 'Pierre drops his nets across the road behind you', minus: 'The whole Basse Corniche, with a helicopter above' }],
 };
 export const TRUCK = { back: -4.6, front: 3.9, floor: 1.2, roof: 4.02, nose: 6.6, vaultZ: 3.4 };
 export const GAP = { a: 16200, b: 16232 }, RAMP = 20, RAMP_H = 2.3;
