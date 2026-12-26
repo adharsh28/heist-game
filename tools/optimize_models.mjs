@@ -6,6 +6,7 @@ await MeshoptSimplifier.ready; const io = new NodeIO().registerExtensions(ALL_EX
 const hero = /coupe|bike|truck|case|heli/; const ratio = { guard: .42, cop: .42, caller: .6, alpcop: .42, railguard: .5, conductor: .42, riot: .4, seaguard: .42 }, crowd = /^(civ|captain)/;
 for (const kind of process.argv.slice(2).length ? process.argv.slice(2) : ['characters', 'vehicles', 'animations', 'world']) for (const f of fs.readdirSync(R + kind)) {
   if (!f.endsWith('.glb')) continue; const p = `${R}${kind}/${f}`, a = fs.statSync(p).size, d = await io.read(p), n = f.slice(0, -4);
+  if (kind === 'vehicles' && /^(pickup|cargo|rickshaw|van|hatchback|escort|police|speedboat|jetski|cruise)/.test(n)) continue; // these are built with few triangles from the start
   if (d.getRoot().getExtras().optimized) continue; d.getRoot().setExtras({ optimized: true });
   if (kind === 'characters' && crowd.test(n)) await d.transform(dedup(), weld(), simplify({ simplifier: MeshoptSimplifier, ratio: .13, error: .02 }), textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 80, resize: [768, 768] }), prune({ keepLeaves: true, keepExtras: true }), quantize({ quantizeWeight: 8 }));
   else if (kind === 'characters') await d.transform(dedup(), weld(), simplify({ simplifier: MeshoptSimplifier, ratio: ratio[n] ?? .72, error: .0022 }), textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 86 }), prune({ keepLeaves: true, keepExtras: true }), quantize({ quantizeWeight: 8 }));

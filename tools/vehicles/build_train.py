@@ -6,6 +6,7 @@ from kit import *
 def setup():
     MAT.clear(); objs.clear(); bpy.ops.wm.read_factory_settings(use_empty=True)
     for a in (('Paint', '#1f3d33', .35, .25), ('cream', '#d9cfb4', .4, .1), ('gold', '#b8923f', .3, .9), ('roof', '#6c7072', .6, .4), ('under', '#17191a', .8, .4), ('steel', '#8d9294', .35, .9), ('rubber', '#0c0d0d', .95), ('panel', '#cfc8b8', .55), ('floor', '#3b3a3c', .7), ('seat', '#27405f', .9), ('seat2', '#1c2c42', .9), ('trim', '#a58d62', .4, .7), ('wood', '#6d4a2c', .45), ('dark', '#1b1e21', .55, .3), ('vaultsteel', '#a3a8ab', .28, .95), ('cage', '#5b6063', .45, .8), ('crate', '#7a5c37', .85), ('white', '#e6e8ea', .4, .1), ('blue', '#1f4b8f', .4, .2), ('orange', '#d9601e', .5)): mat(*a)
+    mat('plate', '#66717a', .5, .35); # steel lining of the guarded coach
     mat('glass', '#8fb0bd', .06, .1, alpha=.22); mat('tint', '#0b1216', .05, .3); mat('head', '#ffffff', .2, 0, '#fff1d6', 9); mat('tail', '#7a0f0a', .3, 0, '#ff2010', 5); mat('lamp', '#ffffff', .3, 0, '#ffe2b4', 5); mat('panelLight', '#ffffff', .3, 0, '#7fd0ff', 2.5)
 def bogie(z):
     box(-.98, .98, .55, .78, z - 1.5, z + 1.5, 'under', .03)
@@ -34,7 +35,7 @@ def coach(kind):
             if z1 - z0 < .005 or y1 - y0 < .005: return
             for lo, hi, m in ((y0, min(y1, 1.92), body_lo), (max(y0, 1.92), min(y1, 3.36), body_hi)):
                 if hi - lo > .004: box(xi, xo, lo, hi, z0, z1, m)
-            a, b = X(W - wt - .012, W - wt); box(a, b, max(y0, FL), min(y1, 3.2), z0, z1, 'dark' if sec else 'panel')
+            a, b = X(W - wt - .012, W - wt); box(a, b, max(y0, FL), min(y1, 3.2), z0, z1, 'plate' if sec else 'panel')
         for z0, z1, y0, y1, k in holes: wall(zc, z0, .9, 3.36); wall(z0, z1, .9, y0); wall(z0, z1, y1, 3.36); zc = z1
         wall(zc, L, .9, 3.36); a, b = X(W, W + .012); box(a, b, 1.9, 1.945, -L, L, 'gold'); box(a, b, 3.3, 3.34, -L, L, 'gold'); a, b = X(W - .02, W + .02); box(a, b, .72, .95, -L + .5, L - .5, 'under', .01)
         for z0, z1, y0, y1, k in holes:
@@ -57,9 +58,9 @@ def coach(kind):
         poly(A + [(W, 3.34), (-W, 3.34)], 'z', z0, z1, 'Paint'); gangway(z, e)
         for x in (-1.1, 1.1): cyl(x, 1.02, z + e * .2, .2, .06, 'z', 'steel', 'buf', 18); cyl(x, 1.02, z + e * .08, .08, .24, 'z', 'under', 'bst', 10); cyl(x, 3.05, z + e * .02, .09, .05, 'z', 'tail', 'tl', 14)
         zi = e * (L - V); g0, g1 = min(zi, zi - e * .05), max(zi, zi - e * .05)
-        for x0, x1, y0, y1 in ((-W + wt, -.48, FL, 3.2), (.48, W - wt, FL, 3.2), (-.48, .48, FL + 2.02, 3.2)): box(x0, x1, y0, y1, g0, g1, 'wood' if not sec else 'dark')
-    dn = empty('gate_f', -.5, 0, L - .04); box(0, 1.0, FL, FL + 2.0, -.035, .035, 'dark' if sec else 'panel', .01, parent=dn); box(.3, .7, 2.1, 2.85, -.04, .04, 'glass' if not sec else 'steel', parent=dn)
-    db = empty('gate_b', -.5, 0, -L + .04); box(0, 1.0, FL, FL + 2.0, -.035, .035, 'dark' if sec else 'panel', .01, parent=db); box(.3, .7, 2.1, 2.85, -.04, .04, 'glass' if not sec else 'steel', parent=db)
+        for x0, x1, y0, y1 in ((-W + wt, -.48, FL, 3.2), (.48, W - wt, FL, 3.2), (-.48, .48, FL + 2.02, 3.2)): box(x0, x1, y0, y1, g0, g1, 'wood' if not sec else 'plate')
+    dn = empty('gate_f', -.5, 0, L - .04); box(0, 1.0, FL, FL + 2.0, -.035, .035, 'plate' if sec else 'panel', .01, parent=dn); box(.3, .7, 2.1, 2.85, -.04, .04, 'glass' if not sec else 'steel', parent=dn)
+    db = empty('gate_b', -.5, 0, -L + .04); box(0, 1.0, FL, FL + 2.0, -.035, .035, 'plate' if sec else 'panel', .01, parent=db); box(.3, .7, 2.1, 2.85, -.04, .04, 'glass' if not sec else 'steel', parent=db)
     if not sec:
         for i in range(9):
             z = -8.0 + i * 2.0
