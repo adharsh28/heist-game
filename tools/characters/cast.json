@@ -725,5 +725,215 @@
   ],
   "lips": 1,
   "skin_tex": "young_lightskinned_female_diffuse2.png"
+ },
+ "seaguard": {
+  "face": {
+   "caucasian": 0.55,
+   "african": 0.45
+  },
+  "muscle": 0.9,
+  "weight": 0.6,
+  "height": 0.35,
+  "age": 0.25,
+  "tone": 0.5,
+  "beard": 0.5,
+  "hair": "short01",
+  "hair_col": "#100d0c",
+  "brows": "eyebrow007",
+  "shape": {
+   "neck-scale-horiz-incr": 0.4,
+   "head-square": 0.4
+  },
+  "wear": [
+   {
+    "dir": "clothes/male_elegantsuit01",
+    "name": "male_elegantsuit01",
+    "mat": "Security suit",
+    "all": "#1b1d23"
+   },
+   {
+    "dir": "clothes/shoes03",
+    "name": "shoes03"
+   }
+  ]
+ },
+ "civ7": {
+  "sex": "male",
+  "lite": 1,
+  "face": {
+   "caucasian": 0.9,
+   "asian": 0.1
+  },
+  "muscle": 0.5,
+  "weight": 0.55,
+  "height": 0.2,
+  "age": 0.55,
+  "tone": 0.16,
+  "hair": "short02",
+  "hair_col": "#6d665e",
+  "brows": "eyebrow002",
+  "wear": [
+   {
+    "dir": "clothes/male_elegantsuit01",
+    "name": "male_elegantsuit01",
+    "mat": "Clothes",
+    "all": "#1c2742"
+   },
+   {
+    "dir": "clothes/shoes03",
+    "name": "shoes03"
+   }
+  ]
+ },
+ "civ8": {
+  "sex": "female",
+  "lite": 1,
+  "face": {
+   "caucasian": 0.8,
+   "asian": 0.2
+  },
+  "muscle": 0.45,
+  "weight": 0.4,
+  "height": 0.15,
+  "age": 0.15,
+  "tone": 0.18,
+  "hair": "long01",
+  "hair_col": "#c29a5c",
+  "brows": "eyebrow012",
+  "wear": [
+   {
+    "dir": "clothes/female_elegantsuit01",
+    "name": "female_elegantsuit01",
+    "mat": "Clothes",
+    "top": "#0f5f4a",
+    "bottom": "#14171b"
+   },
+   {
+    "dir": "clothes/shoes03",
+    "name": "shoes03"
+   }
+  ],
+  "lips": 1,
+  "skin_tex": "young_lightskinned_female_diffuse3.png"
+ },
+ "civ9": {
+  "sex": "male",
+  "lite": 1,
+  "face": {
+   "african": 0.85,
+   "caucasian": 0.15
+  },
+  "muscle": 0.6,
+  "weight": 0.5,
+  "height": 0.25,
+  "age": 0.3,
+  "tone": 0.8,
+  "beard": 0.6,
+  "hair": "short04",
+  "hair_col": "#0d0b0a",
+  "brows": "eyebrow006",
+  "wear": [
+   {
+    "dir": "clothes/male_elegantsuit01",
+    "name": "male_elegantsuit01",
+    "mat": "Clothes",
+    "all": "#3a2230"
+   },
+   {
+    "dir": "clothes/shoes03",
+    "name": "shoes03"
+   }
+  ]
+ },
+ "civ10": {
+  "sex": "female",
+  "lite": 1,
+  "face": {
+   "asian": 0.8,
+   "caucasian": 0.2
+  },
+  "muscle": 0.4,
+  "weight": 0.4,
+  "height": 0,
+  "age": 0.35,
+  "tone": 0.2,
+  "hair": "bob01",
+  "hair_col": "#15100e",
+  "brows": "eyebrow010",
+  "wear": [
+   {
+    "dir": "clothes/female_elegantsuit01",
+    "name": "female_elegantsuit01",
+    "mat": "Clothes",
+    "top": "#9a1f3c",
+    "bottom": "#1a1216"
+   },
+   {
+    "dir": "clothes/shoes03",
+    "name": "shoes03"
+   }
+  ],
+  "lips": 1,
+  "skin_tex": "young_lightskinned_female_diffuse.png"
+ },
+ "civ11": {
+  "sex": "male",
+  "lite": 1,
+  "face": {
+   "caucasian": 0.7,
+   "asian": 0.3
+  },
+  "muscle": 0.5,
+  "weight": 0.45,
+  "height": 0.1,
+  "age": 0.1,
+  "tone": 0.3,
+  "hair": "short03",
+  "hair_col": "#1b1512",
+  "brows": "eyebrow003",
+  "wear": [
+   {
+    "dir": "clothes/male_elegantsuit01",
+    "name": "male_elegantsuit01",
+    "mat": "Clothes",
+    "top": "#e9e6dd",
+    "bottom": "#17181c"
+   },
+   {
+    "dir": "clothes/shoes03",
+    "name": "shoes03"
+   }
+  ]
+ },
+ "captain": {
+  "sex": "male",
+  "lite": 1,
+  "face": {
+   "caucasian": 1
+  },
+  "muscle": 0.5,
+  "weight": 0.66,
+  "height": 0.1,
+  "age": 0.65,
+  "tone": 0.2,
+  "beard": 0.8,
+  "hair": "short04",
+  "hair_col": "#b9b4aa",
+  "brows": "eyebrow005",
+  "cap": {
+   "col": "#e9ebec"
+  },
+  "wear": [
+   {
+    "dir": "clothes/male_elegantsuit01",
+    "name": "male_elegantsuit01",
+    "mat": "Clothes",
+    "all": "#141a2c"
+   },
+   {
+    "dir": "clothes/shoes03",
+    "name": "shoes03"
+   }
+  ]
  }
 }

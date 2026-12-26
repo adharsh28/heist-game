@@ -3,7 +3,7 @@
 import fs from 'fs'; import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune, weld, simplify, quantize, join, resample, textureCompress } from '@gltf-transform/functions'; import { MeshoptSimplifier } from 'meshoptimizer'; import sharp from 'sharp';
 await MeshoptSimplifier.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS); const R = new URL('../public/assets/models/', import.meta.url).pathname;
-const hero = /coupe|bike|truck|case|heli/; const ratio = { guard: .42, cop: .42, caller: .6, alpcop: .42, railguard: .5, conductor: .42, riot: .4 }, crowd = /^civ/;
+const hero = /coupe|bike|truck|case|heli/; const ratio = { guard: .42, cop: .42, caller: .6, alpcop: .42, railguard: .5, conductor: .42, riot: .4, seaguard: .42 }, crowd = /^(civ|captain)/;
 for (const kind of process.argv.slice(2).length ? process.argv.slice(2) : ['characters', 'vehicles', 'animations', 'world']) for (const f of fs.readdirSync(R + kind)) {
   if (!f.endsWith('.glb')) continue; const p = `${R}${kind}/${f}`, a = fs.statSync(p).size, d = await io.read(p), n = f.slice(0, -4);
   if (d.getRoot().getExtras().optimized) continue; d.getRoot().setExtras({ optimized: true });
