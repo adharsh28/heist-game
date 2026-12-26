@@ -3,7 +3,7 @@ import bpy,json,math,os,sys
 from mathutils import Vector
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','public','assets')+'/';M=R+'models/';OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender','heist-game.blend')
 bpy.ops.wm.read_factory_settings(use_empty=True)
-S1=bpy.context.scene;S1.name='1 Characters';S2=bpy.data.scenes.new('2 Vehicles');S3=bpy.data.scenes.new('3 World - Mumbai');S4=bpy.data.scenes.new('4 World - Swiss Alps')
+S1=bpy.context.scene;S1.name='1 Characters';S2=bpy.data.scenes.new('2 Vehicles');S3=bpy.data.scenes.new('3 World - Mumbai');S4=bpy.data.scenes.new('4 World - Swiss Alps');S5=bpy.data.scenes.new('5 World - Monaco');S6=bpy.data.scenes.new('6 The ship Solenne')
 def use(s):bpy.context.window.scene=s if bpy.context.window else s
 def sky(s,strength=.9,col=(.55,.68,.86)):
     w=bpy.data.worlds.new(s.name+' sky');s.world=w;w.use_nodes=True;nt=w.node_tree;bg=nt.nodes.get('Background') or nt.nodes.new('ShaderNodeBackground');bg.inputs[1].default_value=strength
@@ -32,7 +32,7 @@ def label(s,t,p,size=.3,rx=math.pi/2,rz=0,m=None):
     if m:c.materials.append(m)
     link(s,o)
 ink=mat('Label',(.9,.86,.75),.6);floor=mat('Studio floor',(.16,.17,.17),.45)
-for s in (S1,S2,S3,S4):
+for s in (S1,S2,S3,S4,S5,S6):
     sky(s,*((.9,) if s is not S4 else (.12,)));
     if s is not S4:sun(s)
     else:
@@ -49,7 +49,7 @@ for a in list(bpy.data.actions):
 for o in obs:bpy.data.objects.remove(o,do_unlink=True)
 print('actions',len(acts),sorted(acts)[:5])
 cast=[('Kabir, leader','kabir','idle-foldarms'),('Arjun, hacker','arjun','idle-a'),('Dev, driver','dev','idle-talkingphone'),('Vikram, fighter','vikram','fighting-idle'),('Sameer, climber','sameer','idle-a'),('Zoya, rider','zoya','idle-foldarms'),('Meera, medic','meera','idle-a'),('Tara, shooter','tara','idle-subtle'),('Truck guard','guard','fighting-idle'),('Police officer','cop','idle-a'),('Unknown caller','caller','idle-talkingphone')]
-cast+=[('Inspector Rane','rane','idle-foldarms'),('Swiss officer','alpcop','idle-a'),('Special unit','riot','fighting-idle'),('Train guard','railguard','idle-a'),('Conductor','conductor','idle-subtle')]+[(f'Passer-by {i}',f'civ{i}','walk' if i%2 else 'idle-a') for i in range(1,7)]
+cast+=[('Inspector Rane','rane','idle-foldarms'),('Swiss officer','alpcop','idle-a'),('Special unit','riot','fighting-idle'),('Train guard','railguard','idle-a'),('Conductor','conductor','idle-subtle')]+[(f'Passer-by {i}',f'civ{i}','walk' if i%2 else 'idle-a') for i in range(1,7)]+[('Ship security','seaguard','idle-foldarms'),('Captain','captain','idle-subtle')]+[(f'Guest {i-6}',f'civ{i}','walk' if i%2 else 'idle-a') for i in range(7,12)]
 for i,(n,f,a) in enumerate(cast):
     obs=imp(M+'characters/'+f+'.glb',S1);arm=next(o for o in obs if o.type=='ARMATURE');nm=n.split(',')[0];arm.name=nm
     for o in obs:
@@ -64,13 +64,13 @@ for i,(n,f,a) in enumerate(cast):
 S1.frame_start=1;S1.frame_end=72;S1.frame_set(12);cam(S1,(0,-10.4,1.75),(0,0,.92),30)
 # ---- 2 vehicles
 plane(S2,'Floor',200,floor)
-veh=[('red_coupe','Red coupe',-9,0),('graphite_coupe','Graphite coupe',-5.4,0),('blue_bike','Blue superbike',-2.9,0),('yellow_bike','Yellow superbike',-.9,0),('armoured_truck','Armoured truck',2.8,1),('police_suv','Police SUV',6.6,0),('police_sedan','Police sedan',9.4,0),('escort_suv','Escort SUV',-9,8.5),('hatchback','Hatchback',-5.6,8.5),('van','Van',9.4,8.5),('steel_case','Steel case',5,5),('train_engine','Night train engine',-24,-22),('train_coach','Night train coach',-17,-22),('train_secure','Night train secure coach',-10,-22),('freight_wagon','Freight wagon',-3,-22),('helicopter','Police helicopter',6,-20),('airliner','Airliner',0,42)]
+veh=[('red_coupe','Red coupe',-12,0),('pickup','Pickup',-8,0),('blue_bike','Blue superbike',-5,0),('rickshaw','Auto-rickshaw',-2.6,0),('armoured_truck','Armoured truck',1.6,1),('police_suv','Police SUV',5.8,0),('police_sedan','Police sedan',9,0),('cargo_truck','Cargo truck',-13.5,10),('escort_suv','Escort SUV',-8.6,9),('hatchback','Hatchback',-4.8,9),('van','Van',9,9),('speedboat','Speedboat',-9.6,-8.5),('jetski','Jet ski',-5,-9),('police_boat','Police boat',7.6,-8.6),('steel_case','Steel case',4.4,-4.6),('train_engine','Night train engine',-24,-60),('train_coach','Night train coach',-17,-60),('train_secure','Night train secure coach',-10,-60),('freight_wagon','Freight wagon',-3,-60),('helicopter','Police helicopter',8,-60),('airliner','Airliner',0,46)]
 for f,n,x,y in veh:
     obs=imp(M+'vehicles/'+f+'.glb',S2);roots=[o for o in obs if o.parent is None or o.parent not in obs];e=bpy.data.objects.new(n,None);link(S2,e)
     for o in roots:o.parent=e
     coll(S2,n,obs+[e]);e.location=(x,y,2.95 if f=='airliner' else 0);e.rotation_euler=(0,0,math.radians(28 if f not in('airliner','armoured_truck') and not f.startswith(('train','freight')) else 0))
-    label(S2,n,(x,y-(24 if f=='airliner' else 13.5 if f.startswith(('train','freight')) else 7 if f=='helicopter' else 3.6),.02),.2,0,0,ink)
-cam(S2,(-3.5,-19,5.2),(.4,1,1.1),27)
+    label(S2,n,(x,y-(24 if f=='airliner' else 13.5 if f.startswith(('train','freight')) else 7 if f=='helicopter' else 5.4 if f in('cargo_truck','police_boat') else 3.6),.02),.2,0,0,ink)
+cam(S2,(-2,-28,8.4),(-1.2,0,.6),27)
 # ---- 3 world
 j=json.load(open(R+'data/route.json'));P=j['pts'];st=j['step']
 for n,s0 in (('marine_drive',360),('sea_link',11880)):
@@ -99,8 +99,26 @@ jA=json.load(open(R+'data/route_alps.json'));PA=jA['pts'];o0=PA[924];cu=bpy.data
 for q,p in zip(sp.points,pts):q.co=(p[0]-o0[0],-(p[1]-o0[1]),25,1)
 cu.bevel_depth=2;cu.materials.append(bpy.data.materials['Route line']);ro=bpy.data.objects.new('Axenstrasse centreline (OpenStreetMap)',cu);link(S4,ro);ro.hide_render=True
 cam(S4,(16,150,16),(2,-60,4),28)
-for tx,b in (('How to use this file','Four scenes, chosen from the scene menu at the top right of Blender:\n1 Characters, 2 Vehicles, 3 World - Mumbai, 4 World - Swiss Alps.\n\nSet the viewport to Material Preview (Z, then 2) to see textures.\n\nCredits\nRoad map (c) OpenStreetMap contributors, ODbL. Building shapes are original, not surveyed.\nThe Worli stretch between 18.985 N and 19.013 N is approximated.\nCoupe: "Car Concept" (c) Darmstadt Graphics Group, CC BY 4.0, simplified and recoloured.\nPeople: MakeHuman, CC0, original faces. Motion: Mesh2Motion, CC0.\n'),):
+# ---- 5 world: Port Hercule in the morning
+obs=imp(M+'world/port_hercule.glb',S5);coll(S5,'Port Hercule',obs)
+med=mat('Mediterranean Sea',(.01,.05,.085),.1);nt=med.node_tree;b=nt.nodes['Principled BSDF'];nz=nt.nodes.new('ShaderNodeTexNoise');nz.inputs['Scale'].default_value=.14;nz.inputs['Detail'].default_value=8;bp=nt.nodes.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.5;tc=nt.nodes.new('ShaderNodeTexCoord');nt.links.new(tc.outputs['Object'],nz.inputs['Vector']);nt.links.new(nz.outputs[0],bp.inputs['Height']);nt.links.new(bp.outputs[0],b.inputs['Normal'])
+zb=min((o.matrix_world@Vector(c)).z for o in obs if o.type=='MESH' and o.name.startswith('Quay paving') for c in o.bound_box);se=plane(S5,'Mediterranean Sea',12000,med);se.location=(0,0,zb-2.3)
+jM=json.load(open(R+'data/route_monaco.json'));PM=jM['pts'];o0=PM[437];cu=bpy.data.curves.new('Basse Corniche centreline (OpenStreetMap)','CURVE');cu.dimensions='3D';sp=cu.splines.new('POLY');pts=PM[::3];sp.points.add(len(pts)-1)
+for q,p in zip(sp.points,pts):q.co=(p[0]-o0[0],-(p[1]-o0[1]),25,1)
+cu.bevel_depth=2;cu.materials.append(bpy.data.materials['Route line']);ro=bpy.data.objects.new('Basse Corniche centreline (OpenStreetMap)',cu);link(S5,ro);ro.hide_render=True
+# ---- 6 the ship, with boats in its wake. Three cameras: outside, kitchen, auction hall
+obs=imp(M+'vehicles/cruise_ship.glb',S6);coll(S6,'Solenne',obs);se=plane(S6,'Sea around the ship',3000,med);se.location=(0,0,0)
+for src,x,y,a in (('Speedboat',-6,76,0),('Jet ski',5,86,6),('Police boat',24,52,-8)):
+    q=bpy.data.objects[src];c=next(k for k in q.users_collection);e=bpy.data.objects.new(src+' at sea',None);e.instance_type='COLLECTION';e.instance_collection=c;import mathutils
+    e.matrix_world=mathutils.Matrix.Translation((x,y,0))@mathutils.Matrix.Rotation(math.radians(a)-q.rotation_euler.z,4,'Z')@mathutils.Matrix.Translation(-q.location);link(S6,e)
+cam(S5,(-640,210,52),(60,-190,52),30)
+cam(S6,(58,92,17),(0,-8,6),30)
+for n,p,w in (('Hall front',(0,-19,8.2),700),('Hall back',(0,-7,8.2),700),('Lobby',(0,20,8.2),500),('Kitchen',(0,41,4.4),200),('Strongroom',(0,-3,4.4),140)):
+    l=bpy.data.lights.new('Room light '+n,'POINT');l.energy=w;l.color=(1,.86,.66);l.shadow_soft_size=.9;o=bpy.data.objects.new('Room light '+n,l);o.location=p;link(S6,o)
+for n,p,t in (('Kitchen',(0,49.6,3.3),(0,30,2.9)),('Auction hall',(0,6,7),(0,-24,6.4))):
+    c=bpy.data.cameras.new(n);c.lens=20;c.clip_end=3000;o=bpy.data.objects.new('Camera '+n,c);o.location=p;o.rotation_euler=(Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler();link(S6,o)
+for tx,b in (('How to use this file','Six scenes, chosen from the scene menu at the top right of Blender:\n1 Characters, 2 Vehicles, 3 World - Mumbai, 4 World - Swiss Alps,\n5 World - Monaco, 6 The ship Solenne.\n\nSet the viewport to Material Preview (Z, then 2) to see textures.\n\nCredits\nRoad map (c) OpenStreetMap contributors, ODbL. Building shapes are original, not surveyed.\nThe Worli stretch between 18.985 N and 19.013 N is approximated.\nThe last bends into Villefranche are replaced by a straight road.\nCoupe: "Car Concept" (c) Darmstadt Graphics Group, CC BY 4.0, simplified and recoloured.\nPeople: MakeHuman, CC0, original faces. Motion: Mesh2Motion, CC0.\n'),):
     x=bpy.data.texts.new(tx);x.write(b)
 bpy.ops.file.pack_all();bpy.context.window.scene=S1
 bpy.ops.wm.save_as_mainfile(filepath=OUT,compress=True);print('SAVED',os.path.getsize(OUT)/1e6)
-for s in (S1,S2,S3,S4):print(s.name,len(s.objects))
+for s in (S1,S2,S3,S4,S5,S6):print(s.name,len(s.objects))

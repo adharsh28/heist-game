@@ -123,11 +123,11 @@ Press "Picture settings" at the top right at any time. Low, Medium, High and Rea
 | `public/assets/models/characters` | 8 playable characters, Inspector Rane, officers, guards, conductor, captain, eleven passers-by and guests (GLB) |
 | `public/assets/models/vehicles` | Cars, bikes, trucks, boats, train, cruise ship, police cars and boats, helicopter, aircraft, steel case (GLB) |
 | `public/assets/models/light` | Light copies of all people and vehicles for the Low picture level, made by `tools/make_light_models.mjs` |
-| `public/assets/models/world` | Marine Drive, Sea Link and Axenstrasse sections (GLB). The game builds the full roads of 17.8, 18.5 and 17.2 km from `assets/data` |
+| `public/assets/models/world` | Sections of Marine Drive, the Sea Link, the Axenstrasse and Port Hercule (GLB). The game builds the full roads of 17.8, 18.5 and 17.2 km from `assets/data` |
 | `public/assets/models/animations` | 71 motion clips shared by all characters (GLB) |
 | `public/js` | The game. `missions` has one file per mission |
 | `server` | Lobby and message server, with tests (`npm test`) |
-| `blender` | `heist-game.blend`: 1 Characters, 2 Vehicles, 3 World - Mumbai, 4 World - Swiss Alps, 5 The ship and the boats |
+| `blender` | `heist-game.blend`: 1 Characters, 2 Vehicles, 3 World - Mumbai, 4 World - Swiss Alps, 5 World - Monaco, 6 The ship Solenne |
 | `tools` | Scripts that made the models |
 
 `public/js/game.js` is what each player's browser runs. `public/js/host.js` runs only for the host and controls traffic, guards, police and rules; `law.js` adds arrests and breakouts. `public/js/missions/truck.js`, `train.js` and `ship.js` hold what is special about each mission, and `mumbai.js`, `alps.js` and `monaco.js` build the three places. `public/js/config.js` has the characters, vehicles, safe houses and their numbers, so start there to change the balance.
