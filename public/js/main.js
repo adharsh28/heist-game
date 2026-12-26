@@ -93,7 +93,7 @@ const plan = {
   // pins from the planning table also stand in the world
   marks(G) { for (const t of this.tags) t.removeFromParent(); this.tags = this.items.filter(q => q.kind === 'pin' && q.t).map(q => { const [x, z] = toWorld(q.p[0]), t = nameTag(q.t); t.position.set(x, at(nearest(q.p[0]), 0).y + 3.2, z); t.material.color.set(CREWCOL[q.c] ?? '#fff'); G.scene.add(t); return t; }); },
 };
-function bigMap(v = $('bigmap').hidden) { $('bigmap').hidden = !v; plan.t = 0; } let spkT = 0;
+function bigMap(v = $('bigmap').hidden) { $('bigmap').hidden = !v; plan.t = 0; if (v && mode === 'play') plan.tick(0); } let spkT = 0;
 
 /* ---------- loop ---------- */
 const view = (s, c, o) => { c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); draw(s, c, o); }; let bt = 0;
