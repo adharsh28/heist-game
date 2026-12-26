@@ -22,5 +22,6 @@ const pick = m => { const b = m?.orig ?? m; return Q.lite && b?.isMeshStandardMa
 // Lamps are switched off on Low, except in the film rooms, which have no sun.
 export function fit(root, lamps) { root.traverse(o => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(pick) : pick(o.material); else if (!lamps && (o.isPointLight || o.isSpotLight)) o.visible = !Q.lite; }); return root; }
 // Keeps a whole scene up to date: new objects as they are added, and all of them when the level changes.
-export function watch(scene, lamps = false) { scenes.set(scene, lamps); scene.addEventListener('childadded', e => fit(e.child, lamps)); fit(scene, lamps); return scene; }
+// Many parts of the world are filled only after they have joined the scene, so newcomers are looked at once more before the next picture.
+export function watch(scene, lamps = false) { const fresh = new Set(); scenes.set(scene, lamps); scene.addEventListener('childadded', e => { fit(e.child, lamps); fresh.add(e.child); }); scene.onBeforeRender = () => { if (!fresh.size) return; for (const c of fresh) fit(c, lamps); fresh.clear(); }; fit(scene, lamps); return scene; }
 let was = null; onQuality(() => { if (was === Q.lite) return; was = Q.lite; for (const [s, lamps] of scenes) fit(s, lamps); });
