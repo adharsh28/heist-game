@@ -7,7 +7,7 @@ import { hook, surface, road as roadSurface, weather } from './surfaces.js';
 import { tint } from './lite.js';
 import { look } from './gfx.js';
 import { palm, tree, hedge } from './plants.js';
-import { GAP, RAMP, RAMP_H } from './config.js';
+import { GAP, RAMP, RAMP_H, SAFES } from './config.js';
 import { Q } from './settings.js';
 import { L, makeRoad, Chunks } from './road.js';
 const rd = makeRoad(s => elev(s)); export const { route, set: setRoute, heading, curv, at, pitch } = rd;
@@ -16,7 +16,8 @@ export const zone = s => { const m = route.m; return s > m.tunA && s < m.tunB ? 
 const over = z => z === 'link' || z === 'spur';
 // Police stations stand on the land side of these straight stretches.
 export const STATIONS = [{ s: 2180, x: 28.5 }, { s: 5540, x: 28.5 }, { s: 9490, x: 28.5 }], HOUSE = { name: 'mumbai', y: .2, wall: 0xe6d8b4, band: 0x23407c, sign: '#23407c', text: 'MUMBAI POLICE', night: 0 };
-export const pad = s => STATIONS.find(p => s > p.s - 15 && s < p.s + 29);
+const HIDES = SAFES.truck.filter(h => !h.end); // the garages of the crew
+export const pad = s => STATIONS.find(p => s > p.s - 15 && s < p.s + 29) ?? HIDES.find(h => s > h.s - 30 && s < h.s + 17);
 export const HALF = 7.05;
 let M;
 export function roadTex() {
@@ -133,12 +134,14 @@ export class World extends Chunks {
 
 /* ---------- where people and vehicles can go ---------- */
 export const GROUND = (s, x) => { const z = zone(s); if (x > 7.3 && x < 10.2) return .3; if (z === 'marine') return x < -7.5 ? .24 : x > 24.9 ? .2 : 0; if (z === 'coast' || z === 'khar') return x < -7.9 ? .24 : x > 25.2 ? .2 : 0; return 0; };
-export const LIMIT = (s, x, foot) => { const z = zone(s), p = z === 'coast' && pad(s); if (p) return [foot ? -11.6 : -7.35, p.x + (foot ? 15 : 13.6)]; if (z === 'tunnel') return x < 8.75 ? [-7.2, 7.2] : [10.3, 24.7]; if (over(z)) return [-7.35, 24.85]; if (z === 'marine') return [-16.7, 31]; return foot ? [-11.6, 38] : [-7.35, 24.85]; };
+export const LIMIT = (s, x, foot) => { const z = zone(s), p = z === 'coast' && pad(s); if (p) return [foot ? -11.6 : -7.35, p.x + (p.id ? 9 : foot ? 15 : 13.6)]; if (z === 'tunnel') return x < 8.75 ? [-7.2, 7.2] : [10.3, 24.7]; if (over(z)) return [-7.35, 24.85]; if (z === 'marine') return [-16.7, 31]; return foot ? [-11.6, 38] : [-7.35, 24.85]; };
 export const POLES = (s, x) => { const out = [], z = zone(s); if (z !== 'tunnel') { const l = Math.round((s - 20) / 40) * 40 + 20; if (Math.abs(l - s) < 6) out.push([l, 8.75, .2]); } if (z === 'marine') { const c = Math.floor(s / 120) * 120, k = Math.round((s - c - 5) / 14); if (k >= 0 && k <= 8) { out.push([c + 5 + k * 14, -9.2, .3], [c + 9 + k * 14, 28.2, .3]); } } return out; };
 const inGap = s => s > GAP.a && s < GAP.b;
 export const floorAt = (s, x) => inGap(s) ? -60 : x > -7.2 && x < 7.2 && s > GAP.a - RAMP && s <= GAP.a ? RAMP_H * ((s - GAP.a + RAMP) / RAMP) ** 1.6 : GROUND(s, x);
 export const tilt = s => s > GAP.a - RAMP && s < GAP.a ? -.17 * ((s - GAP.a + RAMP) / RAMP) : 0; // extra nose-up angle on the ramp
-export const LANES = [-3.6, 0, 3.6], OWN = LANES, OPPOSITE = [13.9, 17.5, 21.1], EDGES = [-5.9, 5.9];
+export const LANES = [-3.6, 0, 3.6], OWN = LANES, OPPOSITE = [13.9, 17.5, 21.1], EDGES = [-5.9, 5.9], edges = x => x > 8.75 ? [11.7, 23.3] : EDGES;
 export const light = { sun: 3.5, env: .62, dir: SUN };
+// for the map: which side the sea is on [left, right], tunnels, and names along the road
+export const chart = { sea: s => over(zone(s)) ? [1, 1] : [1, 0], get tunnels() { return [[route.m.tunA, route.m.tunB]]; }, places: [[900, 'Marine Drive'], [4200, 'Tunnel'], [7550, 'Haji Ali'], [9000, 'Worli'], [13000, 'Sea Link'], [16216, 'Broken bridge'], [17500, 'Khar']] };
 export const enter = () => { tint.value.setRGB(.55, .66, .8); weather.wet.value = .47; Object.assign(look.expo, { value: 1 }); look.bloom.value = .55; renderer.toneMappingExposure = .92; };
 export const lighting = scene => daylight(scene, { fog: .00062, far: 170 });

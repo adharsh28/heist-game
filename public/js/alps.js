@@ -9,6 +9,7 @@ import { tint } from './lite.js';
 import { pine, pineFar } from './plants.js';
 import { Q, onQuality } from './settings.js';
 import { L, makeRoad, Chunks } from './road.js';
+import { SAFES } from './config.js';
 import { seaMat, seaTime, facade, wallMat } from './mumbai.js';
 import { vehicle } from './models.js';
 export { seaTime };
@@ -31,14 +32,16 @@ export function hill(s, x) { // height of the ground on the mountain side, above
   const low = .1 + Math.max(0, d - 58) * (.32 + .5 * n) * smooth(40, 170, d) + m * Math.min(Math.max(0, d - 10) * .1, 7); return Math.max(.05, v > .999 ? low : lerp(steep, low, v));
 }
 export const GROUND = (s, x) => { if (s > PLATFORM.a && s < PLATFORM.b && x > PLATFORM.x0 && x < PLATFORM.x1 + .7) return PLATFORM.y * clamp((PLATFORM.x1 + .7 - x) / .7, 0, 1) * clamp((s - PLATFORM.a) / 3, 0, 1) * clamp((PLATFORM.b - s) / 3, 0, 1); return x > 7.3 ? .12 : 0; };
-export const LIMIT = (s, x, foot) => { const z = zone(s), p = pad(s); if (p) return [foot ? Math.max(rail(s) - 2.5, -22) : -6.3, p.x + (foot ? 15 : 13.6)]; if (foot) return [Math.max(rail(s) - 2.5, -22), z === 'town' ? 13.4 : z === 'valley' ? 20 : 7.9]; return z === 'valley' ? [s > LIFT - 260 ? -6.9 : -13, s > LIFT - 260 ? 6.9 : 13] : [-6.3, z === 'town' ? 7.2 : 6.6]; };
+export const LIMIT = (s, x, foot) => { const z = zone(s), p = pad(s); if (p) return [foot ? Math.max(rail(s) - 2.5, -22) : -6.3, p.x + (p.id ? 9 : foot ? 15 : 13.6)]; if (foot) return [Math.max(rail(s) - 2.5, -22), z === 'town' ? 13.4 : z === 'valley' ? 20 : 7.9]; return z === 'valley' ? [s > LIFT - 260 ? -6.9 : -13, s > LIFT - 260 ? 6.9 : 13] : [-6.3, z === 'town' ? 7.2 : 6.6]; };
 const LAMP = 36, lampAt = s => zone(s) === 'town' && (Math.round(s) % LAMP) === 0 && !pad(s);
 export const STATIONS = [{ s: 2180, x: 14.2 }, { s: 9172, x: 14.2 }, { s: 14615, x: 14.2 }], HOUSE = { name: 'alps', y: .13, wall: 0xc9c7be, band: 0x1f3f86, sign: '#1f3f86', text: 'POLIZEI', night: 1 };
-export const pad = s => STATIONS.find(p => s > p.s - 15 && s < p.s + 29);
+const HIDES = SAFES.train.filter(h => !h.end);
+export const pad = s => STATIONS.find(p => s > p.s - 15 && s < p.s + 29) ?? HIDES.find(h => s > h.s - 30 && s < h.s + 17);
 export const POLES = (s, x) => { const o = [], l = Math.round(s / LAMP) * LAMP; if (Math.abs(l - s) < 6 && lampAt(l)) o.push([l, 8.1, .14]); if (s > PLATFORM.a && s < PLATFORM.b) { const c = Math.round((s - 2865) / 12) * 12 + 2865; if (c >= 2865 && c <= 2985 && Math.abs(c - s) < 4) o.push([c, -9.8, .12]); } return o; };
 export const floorAt = (s, x) => GROUND(s, x), tilt = () => 0;
-export const LANES = [2.7, -2.7], OWN = [2.7], OPPOSITE = [-2.7], EDGES = [-5.1, 5.1];
+export const LANES = [2.7, -2.7], OWN = [2.7], OPPOSITE = [-2.7], EDGES = [-5.1, 5.1], edges = () => EDGES;
 export const light = { sun: 1.9, env: 1.5, dir: MOON };
+export const chart = { sea: s => s > 3300 && s < 13900 ? [1, 0] : [0, 0], tunnels: TUNNELS, rail, places: [[2925, 'Flüelen'], [6720, 'Axenstrasse'], [9250, 'Sisikon'], [14310, 'Brunnen'], [15820, 'Loose slope'], [17840, 'Valley']] };
 export const lighting = scene => moonlight(scene, { moon: light.sun, env: light.env });
 export const enter = () => { tint.value.setRGB(.05, .08, .145); weather.wet.value = .30; look.expo.value = 1.32; look.bloom.value = .8; renderer.toneMappingExposure = 1.25; };
 
@@ -84,7 +87,7 @@ export class World extends Chunks {
   update(s, ahead, behind) { at(s, 0, 0, this.lake.position).y = 0; super.update(s, ahead, behind); { const k = [...this.ch.keys()]; let a = Math.floor(s / L), b = a; while (this.ch.has(a - 1)) a--; while (this.ch.has(b + 1)) b++; const top = Math.floor(route.len / L) - 1; NEAR.value.set(k.length ? a * L : -1, !k.length ? -1 : b >= top ? 1e9 : (b + 1) * L); } for (const q of this.fixed) q.g.visible = Math.abs(q.s - s) < q.r; }
   drop(i, g) { super.drop(i, g); this.lamps.delete(i); }
   // Real lights are few, so they jump to the lamps nearest to the player. extra = lamps that move, such as the ones in the train.
-  tick(t, dt, cam, s, extra) { this.snow.tick(t, cam, zone(s)); const near = []; for (const l of [...this.lamps.values(), extra ?? []]) for (const q of l) { const d = q.p.distanceToSquared(cam); if (d < 3600) near.push([d, q]); } near.sort((a, b) => a[0] - b[0]); this.pool.forEach((l, i) => { const q = near[i]?.[1]; if (!q) { l.intensity = 0; return; } l.position.copy(q.p); l.color.set(q.c ?? 0xffc78a); l.distance = q.d ?? 17; l.intensity = (q.i ?? 38) * clamp((3600 - near[i][0]) / 900, 0, 1); }); }
+  tick(t, dt, cam, s, extra) { this.snow.tick(t, cam, this.indoor ? 'tunnel' : zone(s)); const near = []; for (const l of [...this.lamps.values(), extra ?? []]) for (const q of l) { const d = q.p.distanceToSquared(cam); if (d < 3600) near.push([d, q]); } near.sort((a, b) => a[0] - b[0]); this.pool.forEach((l, i) => { const q = near[i]?.[1]; if (!q) { l.intensity = 0; return; } l.position.copy(q.p); l.color.set(q.c ?? 0xffc78a); l.distance = q.d ?? 17; l.intensity = (q.i ?? 38) * clamp((3600 - near[i][0]) / 900, 0, 1); }); }
   build(i) {
     const m = mats(), q = geo(), s0 = i * L, r = rng(i * 7919 + 5), g = new THREE.Group(); this.o = at(s0); g.position.copy(this.o); const lamps = [], pools = [], heads = [], z = zone(s0 + L / 2), town = [0, 30, 60, 90, 119].some(d => zone(s0 + d) === 'town'), val = s0 + L > VALLEY - 300, lake = s0 > 3300 && s0 < 13900;
     const add = (ge, ma, cast = false) => { const e = new THREE.Mesh(ge, ma); e.receiveShadow = true; e.castShadow = cast; e.userData.own = 1; g.add(e); return e; }, uv = (s, x) => [x / 4, s / 4], white = ge => { ge.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ge.attributes.position.count * 3).fill(1), 3)); return ge; };
@@ -146,7 +149,7 @@ export class World extends Chunks {
     // freight wagons waiting on the sidings
     for (const [s, n, x] of [[2640, 5, -19.4], [14150, 6, -18.6]]) for (let i = 0; i < n; i++) { const w = place(s + i * 14.6, 1100), v = vehicle('freight_wagon'); v.position.set(-x, -.05, 0); w.add(v); }
     // a church in Sisikon
-    const c = place(9240, 1500); b(c, 6, 17, 6, 24, 8.5, 0, m.fac[2]); const sp = new THREE.Mesh(new THREE.ConeGeometry(4.6, 11, 4).rotateY(Math.PI / 4), m.roof); sp.position.set(-24, 22.5, 0); sp.castShadow = true; c.add(sp); b(c, 9, 8, 17, 25, 4, 11, m.fac[0]); const cr = new THREE.Mesh(q.gable, m.roof); cr.scale.set(11, 5.5, 18.5); cr.position.set(-25, 8, 11); cr.castShadow = true; c.add(cr); const ck = new THREE.Mesh(new THREE.CircleGeometry(1.3, 32), clk); ck.position.set(-20.94, 14, 0); ck.rotation.y = Math.PI / 2; c.add(ck); this.keep.push([9222, 9264], ...STATIONS.map(p => [p.s - 21, p.s + 38]));
+    const c = place(9240, 1500); b(c, 6, 17, 6, 24, 8.5, 0, m.fac[2]); const sp = new THREE.Mesh(new THREE.ConeGeometry(4.6, 11, 4).rotateY(Math.PI / 4), m.roof); sp.position.set(-24, 22.5, 0); sp.castShadow = true; c.add(sp); b(c, 9, 8, 17, 25, 4, 11, m.fac[0]); const cr = new THREE.Mesh(q.gable, m.roof); cr.scale.set(11, 5.5, 18.5); cr.position.set(-25, 8, 11); cr.castShadow = true; c.add(cr); const ck = new THREE.Mesh(new THREE.CircleGeometry(1.3, 32), clk); ck.position.set(-20.94, 14, 0); ck.rotation.y = Math.PI / 2; c.add(ck); this.keep.push([9222, 9264], ...STATIONS.map(p => [p.s - 21, p.s + 38]), ...HIDES.map(h => [h.s - 40, h.s + 26]));
   }
 }
 /* ---------- falling snow ---------- */
