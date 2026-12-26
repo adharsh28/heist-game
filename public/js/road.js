@@ -1,7 +1,7 @@
 // What every place shares: the curve of a real road, and ground that is built in 120 m pieces around the players.
 import * as THREE from 'three';
 import { V3, clamp, lerp } from './core.js';
-import { Q } from './settings.js';
+import { Q, onQuality } from './settings.js';
 export const L = 120;
 export function makeRoad(elev) {
   let R = null; const route = { len: 0, m: {} }, ix = s => { const f = clamp(s / R.d, 0, R.n - 1.001), i = Math.floor(f); return [i, f - i]; };
@@ -15,10 +15,10 @@ export function makeRoad(elev) {
   return { route, set, heading, curv, at, wide, points: () => R.P, pitch: s => -Math.atan((elev(s + 3) - elev(s - 3)) / 6) };
 }
 export class Chunks {
-  constructor(scene, rd) { this.scene = scene; this.rd = rd; this.ch = new Map(); this.o = V3(); }
+  constructor(scene, rd) { this.scene = scene; this.rd = rd; this.ch = new Map(); this.o = V3(); let was = Q.lite; onQuality(q => { if (was !== q.lite) { was = q.lite; this.reset(); } }); } // Low builds simpler pieces
   inGap() { return false; }
   tick() { } // per-frame work of the place itself: snowfall, lamps
-  update(s, ahead = Q.view, behind = 2) { const c = Math.floor(s / L), last = Math.floor(this.rd.route.len / L) - 1; let built = 0; for (let i = Math.max(0, c - behind); i <= Math.min(last, c + ahead); i++) if (!this.ch.has(i)) { if (built >= (this.warm ? 1 : 99)) break; this.ch.set(i, this.build(i)); built++; } this.warm = true; for (const [i, g] of this.ch) { const far = Math.abs(i - c) > 3; if (g.far !== far) { g.far = far; g.traverse(o => { if (o.userData.small) o.visible = !far; }); } } for (const [i, g] of this.ch) if (i < c - behind - 1 || i > c + ahead + 1) this.drop(i, g); }
+  update(s, ahead = Q.view, behind = 2) { const c = Math.floor(s / L), last = Math.floor(this.rd.route.len / L) - 1; let built = 0; for (let i = Math.max(0, c - behind); i <= Math.min(last, c + ahead); i++) if (!this.ch.has(i)) { if (built >= (this.warm ? 1 : 99)) break; this.ch.set(i, this.build(i)); built++; } this.warm = true; for (const [i, g] of this.ch) { const far = Math.abs(i - c) > (Q.lite ? 1 : 3); if (g.far !== far) { g.far = far; g.traverse(o => { if (o.userData.small) o.visible = !far; }); } } for (const [i, g] of this.ch) if (i < c - behind - 1 || i > c + ahead + 1) this.drop(i, g); }
   drop(i, g) { this.scene.remove(g); g.traverse(o => { if (o.userData.own) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.ch.delete(i); }
   reset() { for (const [i, g] of this.ch) this.drop(i, g); this.warm = false; }
   strip(s0, cols, rows, ds, uvf, y, at = this.rd.at) { const p = [], uv = [], ixs = [], v = V3(), o = this.o, n = cols.length; for (let i = 0; i <= rows; i++) { const s = s0 + i * ds; for (let j = 0; j < n; j++) { const x = typeof cols[j] === 'function' ? cols[j](s) : cols[j]; at(s, x, y(s, x, j), v).sub(o); p.push(v.x, v.y, v.z); uv.push(...uvf(s, x, j)); } } for (let i = 0; i < rows; i++) { if (this.inGap(s0 + (i + .5) * ds)) continue; for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + n; ixs.push(a, a + 1, b, a + 1, b + 1, b); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ixs); g.computeVertexNormals(); return g; }

@@ -52,7 +52,8 @@ const compCode = Z + NOISE + `uniform sampler2D tC,tA,tB,tR;uniform vec2 px,dof;
  c+=(ign(gl_FragCoord.xy)-.5)/255.;gl_FragColor=vec4(c,1.);}`;
 let mOut = FS(compCode), main, half, aoA, aoB, rayA, rayB, mips = [], W = 0, H = 0, valid = false; const RT = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...o });
 export const ssr = { tS: U.tS, on: { value: 0 }, sP: { value: new THREE.Matrix4() } }; // shared with the road material
-let dyn = 1; export const size = () => { const d = Math.min(devicePixelRatio || 1, Q.film ? 2 : 1.25); return Math.max(.35, d * Q.res * dyn); };
+// The level names a resolution: 540 lines on Low, 720 on Medium and so on. The browser stretches the picture to the screen.
+let dyn = 1; export const size = () => { const d = Math.min(devicePixelRatio || 1, 2); return Math.max(.2, (Q.lines ? Math.min(d, Q.lines / Math.min(innerWidth, innerHeight)) : d) * dyn); }, drawn = () => [canvas.width, canvas.height];
 export function resize() {
   const r = size(); renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight, false); W = canvas.width; H = canvas.height; valid = false; for (const t of [main, half, aoA, aoB, rayA, rayB, ...mips]) { t?.depthTexture?.dispose(); t?.dispose(); } main = half = aoA = aoB = rayA = rayB = null; mips = []; if (!Q.post) return;
   main = RT(W, H, { depthBuffer: true, samples: Q.msaa, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) }); half = RT(W / 2, H / 2); if (Q.ao) { const k = Q.ao > 1 ? 1.35 : 2; aoA = RT(W / k, H / k, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); aoB = RT(W / k, H / k, { type: THREE.UnsignedByteType }); } if (Q.bloom) for (let i = 0, w = W / 4, h = H / 4; i < 6 && h > 6; i++, w /= 2, h /= 2) mips.push(RT(w, h)); if (Q.film) { rayA = RT(W / 4, H / 4); rayB = RT(W / 4, H / 4); }
@@ -60,7 +61,7 @@ export function resize() {
 onQuality(() => { dyn = 1; mAO.dispose(); mAO = FS(aoCode, { N: Q.ao > 1 ? 18 : 10 }); mOut.dispose(); const d = {}; if (Q.ao) d.AO = 1; if (Q.bloom) d.BLOOM = 1; if (Q.film) d.FILM = 1; if (Q.mblur) d.BLUR = 1; mOut = FS(compCode, d); if (canvas) resize(); });
 const VP = new THREE.Matrix4(), last = new THREE.Matrix4(), sv = V3(); let lastCam = null;
 export function draw(scene, cam, { sun = null, dof = null, blur = 0, dt = .016 } = {}) {
-  if (window.__skip) return; ssr.on.value = 0; U.time.value = (U.time.value + dt) % 64; if (!Q.post || !main) { renderer.setRenderTarget(null); renderer.toneMappingExposure = U.expo.value; renderer.render(scene, cam); return; }
+  if (window.__skip) return; stats.shown++; ssr.on.value = 0; U.time.value = (U.time.value + dt) % 64; if (!Q.post || !main) { renderer.setRenderTarget(null); renderer.toneMappingExposure = U.expo.value; renderer.render(scene, cam); return; }
   cam.updateMatrixWorld(); const th = Math.tan(cam.fov * Math.PI / 360) / (cam.zoom || 1); U.pr.value.set(th * cam.aspect, th, cam.near, cam.far); VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
   if (Q.ssr && valid && lastCam === cam) { ssr.on.value = 1; U.tS.value = half.texture; ssr.sP.value.copy(cam.projectionMatrix); }
   renderer.setRenderTarget(main); renderer.render(scene, cam); ssr.on.value = 0; const sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
@@ -72,6 +73,16 @@ export function draw(scene, cam, { sun = null, dof = null, blur = 0, dt = .016 }
 }
 const sm = new THREE.Matrix4(); export const cut = () => { valid = false; lastCam = null; }; // call when the camera jumps
 
-// Keeps the game smooth: first lowers the resolution, then the level (in Automatic only).
-let acc = 0, n = 0, slow = 0; export const stats = { ms: 16 };
-export function tune(dt) { stats.ms += (dt * 1000 - stats.ms) * .06; acc += dt; if (++n < 45) return; const ms = acc / n * 1000; acc = n = 0; if (saved.level !== 'auto') { if (dyn !== 1) { dyn = 1; resize(); } return; } if (ms > 27 && dyn > .62) { dyn = Math.max(.62, dyn * .86); resize(); slow = 0; } else if (ms > 34 && ++slow > 3) { slow = 0; if (stepDown()) dyn = 1; } else if (ms < 17.5 && dyn < 1) { dyn = Math.min(1, dyn * 1.07); resize(); } }
+// Keeps the game smooth on every level: first it lowers the resolution, then (in Automatic only) the level.
+let acc = 0, n = 0, slow = 0, good = 0, wait = 4; export const stats = { ms: 16, shown: 0 };
+export function tune(dt) {
+  stats.ms += (dt * 1000 - stats.ms) * .06; acc += dt; if (++n < 36) return; const ms = acc / n * 1000; acc = n = 0; if (!saved.smooth) { if (dyn !== 1) { dyn = 1; resize(); } return; }
+  if (ms > 25 && dyn > .6) { dyn = Math.max(.6, dyn * (ms > 40 ? .75 : .86)); resize(); slow = 0; if (good < 0) wait = Math.min(40, wait * 2); good = 0; } else if (ms > 32 && ++slow > 3) { slow = 0; if (stepDown()) dyn = 1; } else if (ms < 18 && dyn < 1 && ++good > wait) { dyn = Math.min(1, dyn * 1.1); good = -3; resize(); }
+}
+// Builds the programs for everything in a scene ahead of time. Otherwise the game would halt the first time a new thing appears.
+export async function prepare(scene, cam) {
+  renderer.setRenderTarget(Q.post && main ? main : null); const p = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await Promise.race([p, new Promise(r => setTimeout(r, 15000))]);
+  const T = new Set(); scene.traverse(o => { for (const m of [o.material ?? []].flat()) for (const k of ['map', 'emissiveMap', 'roughnessMap', 'normalMap']) if (m[k]?.isTexture && m[k].image) T.add(m[k]); }); let t = performance.now(); for (const x of T) { renderer.initTexture(x); if (performance.now() - t > 30) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } }
+  // Some graphics drivers finish a program only when it is used, so everything is drawn once, hidden things too, into a tiny corner.
+  const was = []; scene.traverse(o => { if (o.isLight) return; was.push(o, o.visible, o.frustumCulled); o.visible = true; o.frustumCulled = false; }); const rt = Q.post && main ? main : null; renderer.setRenderTarget(rt); if (rt) rt.viewport.set(0, 0, 32, 18); else renderer.setViewport(0, 0, 32 / renderer.getPixelRatio(), 18 / renderer.getPixelRatio()); renderer.setRenderTarget(rt); renderer.render(scene, cam); if (rt) rt.viewport.set(0, 0, W, H); else renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.setRenderTarget(null); for (let i = 0; i < was.length; i += 3) { was[i].visible = was[i + 1]; was[i].frustumCulled = was[i + 2]; }
+}
