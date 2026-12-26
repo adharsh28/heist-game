@@ -1,62 +1,12 @@
 # Builds the night train (engine, seat coach, secure coach), a freight wagon and the police helicopter as GLB files.
 # Run with Blender's Python: pip install bpy, then python tools/vehicles/build_train.py [names...]
 # Axes match the game: x left, y up, z forward. Lengths are metres.
-import bpy, bmesh, math, os, sys
-from mathutils import Vector, Matrix
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'assets', 'models', 'vehicles')
-B = lambda x, y, z: Vector((x, -z, y)); MAT = {}; objs = []; PARENT = None
-def mat(n, col, rough=.6, metal=0, emit=None, power=0, alpha=1):
-    if n in MAT: return MAT[n]
-    m = bpy.data.materials.new(n); m.use_nodes = True; p = m.node_tree.nodes['Principled BSDF']; c = [((int(col[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 if int(col[i:i + 2], 16) > 10 else int(col[i:i + 2], 16) / 255 / 12.92 for i in (1, 3, 5)]
-    p.inputs['Base Color'].default_value = (*c, 1); p.inputs['Roughness'].default_value = rough; p.inputs['Metallic'].default_value = metal
-    if emit: e = [((int(emit[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 for i in (1, 3, 5)]; p.inputs['Emission Color'].default_value = (*e, 1); p.inputs['Emission Strength'].default_value = power
-    if alpha < 1: p.inputs['Alpha'].default_value = alpha; m.surface_render_method = 'BLENDED'
-    MAT[n] = m; return m
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit import *
 def setup():
     MAT.clear(); objs.clear(); bpy.ops.wm.read_factory_settings(use_empty=True)
     for a in (('Paint', '#1f3d33', .35, .25), ('cream', '#d9cfb4', .4, .1), ('gold', '#b8923f', .3, .9), ('roof', '#6c7072', .6, .4), ('under', '#17191a', .8, .4), ('steel', '#8d9294', .35, .9), ('rubber', '#0c0d0d', .95), ('panel', '#cfc8b8', .55), ('floor', '#3b3a3c', .7), ('seat', '#27405f', .9), ('seat2', '#1c2c42', .9), ('trim', '#a58d62', .4, .7), ('wood', '#6d4a2c', .45), ('dark', '#1b1e21', .55, .3), ('vaultsteel', '#a3a8ab', .28, .95), ('cage', '#5b6063', .45, .8), ('crate', '#7a5c37', .85), ('white', '#e6e8ea', .4, .1), ('blue', '#1f4b8f', .4, .2), ('orange', '#d9601e', .5)): mat(*a)
     mat('glass', '#8fb0bd', .06, .1, alpha=.22); mat('tint', '#0b1216', .05, .3); mat('head', '#ffffff', .2, 0, '#fff1d6', 9); mat('tail', '#7a0f0a', .3, 0, '#ff2010', 5); mat('lamp', '#ffffff', .3, 0, '#ffe2b4', 5); mat('panelLight', '#ffffff', .3, 0, '#7fd0ff', 2.5)
-def add(n, me, m, smooth=40, bevel=0, seg=2, parent=None):
-    o = bpy.data.objects.new(n, me); bpy.context.collection.objects.link(o); me.materials.append(MAT[m]); objs.append(o)
-    if bevel: b = o.modifiers.new('b', 'BEVEL'); b.width = bevel; b.segments = seg; b.limit_method = 'ANGLE'; b.angle_limit = math.radians(35); b.harden_normals = False
-    for p in me.polygons: p.use_smooth = True
-    me.set_sharp_from_angle(angle=math.radians(smooth)); o.parent = parent; return o
-def box(x0, x1, y0, y1, z0, z1, m, bevel=0, n='b', parent=None, piv=None, seg=2):
-    me = bpy.data.meshes.new(n); q = Vector(piv or (0, 0, 0)); v = [B(x - q[0], y - q[1], z - q[2]) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]; me.from_pydata(v, [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
-    o = add(n, me, m, 40, bevel, seg, parent)
-    if piv: o.location = B(*piv)
-    return o
-def poly(pts, axis, a, b, m, bevel=0, n='p', smooth=40, seg=2, parent=None, piv=None):  # extrudes a closed outline. axis 'z': pts are (x, y); axis 'x': pts are (z, y)
-    me = bpy.data.meshes.new(n); N = len(pts); q = Vector(piv or (0, 0, 0)); f = (lambda p, t: B(p[0] - q[0], p[1] - q[1], t - q[2])) if axis == 'z' else (lambda p, t: B(t - q[0], p[1] - q[1], p[0] - q[2])); v = [f(p, a) for p in pts] + [f(p, b) for p in pts]; me.from_pydata(v, [], [tuple(range(N)), tuple(range(2 * N - 1, N - 1, -1))] + [(i, (i + 1) % N, (i + 1) % N + N, i + N) for i in range(N)]); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); o = add(n, me, m, smooth, bevel, seg, parent)
-    if piv: o.location = B(*piv)
-    return o
-def cyl(x, y, z, r, h, axis, m, n='c', seg=20, r2=None, parent=None, piv=None, bevel=0):
-    me = bpy.data.meshes.new(n); bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=h); R = {'y': Matrix.Identity(4), 'x': Matrix.Rotation(math.pi / 2, 4, 'Y'), 'z': Matrix.Rotation(math.pi / 2, 4, 'X')}[axis]; bm.transform(R); q = Vector(piv or (0, 0, 0)); bm.transform(Matrix.Translation(B(x - q[0], y - q[1], z - q[2]))); bm.to_mesh(me); bm.free(); o = add(n, me, m, 35, bevel, 2, parent)
-    if piv: o.location = B(*piv)
-    return o
-def tube(p, r, m, n='t', seg=8, parent=None):  # a rail through points
-    cu = bpy.data.curves.new(n, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = max(1, seg // 4); s = cu.splines.new('POLY'); s.points.add(len(p) - 1)
-    for a, b in zip(s.points, p): a.co = (*B(*b), 1)
-    o = bpy.data.objects.new(n, cu); bpy.context.collection.objects.link(o); cu.materials.append(MAT[m]); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); q = add(n, me, m, 60, parent=parent) if not me.materials else None
-    if q is None: me.materials.clear(); q = add(n, me, m, 60, parent=parent)
-    return q
-def empty(n, x, y, z, parent=None): o = bpy.data.objects.new(n, None); bpy.context.collection.objects.link(o); o.location = B(x, y, z); o.parent = parent; return o
-def save(name, keep=()):  # joins everything that never moves, by material
-    root = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(root); dg = bpy.context.evaluated_depsgraph_get(); by = {}
-    for o in [o for o in bpy.context.collection.objects if o.type == 'MESH']:
-        if o.name.split('.')[0] in keep or o.parent and o.parent.type == 'EMPTY' and o.parent is not root: continue
-        by.setdefault(o.data.materials[0].name, []).append(o)
-    for k, l in by.items():
-        bm = bmesh.new()
-        for o in l: me = o.evaluated_get(dg).to_mesh(); me.transform(o.matrix_world); bm.from_mesh(me); o.evaluated_get(dg).to_mesh_clear()
-        me = bpy.data.meshes.new('body_' + k); bm.to_mesh(me); bm.free(); me.materials.append(MAT[k]); q = bpy.data.objects.new('body_' + k, me); bpy.context.collection.objects.link(q); q.parent = root
-        for p in me.polygons: p.use_smooth = True
-        me.set_sharp_from_angle(angle=math.radians(38))
-        for o in l: bpy.data.objects.remove(o)
-    for o in list(bpy.context.collection.objects):
-        if o.parent is None and o is not root: o.parent = root
-    p = os.path.join(OUT, name + '.glb'); bpy.ops.export_scene.gltf(filepath=p, export_format='GLB', export_apply=True, export_yup=True, export_animations=False, export_texcoords=False); print(name, round(os.path.getsize(p) / 1e6, 2), 'MB', sum(len(o.data.loop_triangles) or len(o.data.polygons) for o in bpy.context.collection.objects if o.type == 'MESH'))
-
 def bogie(z):
     box(-.98, .98, .55, .78, z - 1.5, z + 1.5, 'under', .03)
     for s in (-1, 1):
