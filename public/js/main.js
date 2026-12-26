@@ -14,7 +14,7 @@ import { Lobby } from './lobby.js';
 import { Talk, voice } from './talk.js';
 import { Garage, pictures } from './garage.js';
 import { RouteMap, toWorld, nearest, CREWCOL } from './map.js';
-import { at, heading, seaTime, light, useWorld, route } from './world.js';
+import { at, heading, seaTime, light, useWorld, route, chart } from './world.js';
 import { MISSIONS } from './missions/index.js';
 import { startAudio, music, score, siren, drive, mute, audio, pauseAudio, fx, hum, rumble } from './audio.js';
 const $ = i => document.getElementById(i), body = document.body, net = new Net(), talk = new Talk(net), games = {}; let mode = 'load', game, film, fi = 0, ft = 0, paused = false, last = 0, hudT = 0, sayT = 0, popT = 0, line = new Map(), waiting = null;
@@ -72,7 +72,7 @@ $('talki').addEventListener('blur', () => body.classList.remove('typing')); $('t
 
 /* ---------- missions ---------- */
 // Every kind of place, car and person is drawn once in secret while the loading screen still shows.
-async function warmUp(G) { if (G.warm) return; G.warm = 1; const W = G.world, c = G.cam; for (let s = 60; s < route.len; s += 480) if (!W.ch.has(Math.floor(s / 120))) W.ch.set(Math.floor(s / 120), W.build(Math.floor(s / 120))); await prepare(G.scene, c); W.reset(); }
+async function warmUp(G) { if (G.warm) return; G.warm = 1; const W = G.world, c = G.cam; for (const s of [...Array(Math.ceil((route.len - 60) / 480))].map((_, i) => 60 + i * 480).concat(chart.warm ?? [])) if (!W.ch.has(Math.floor(s / 120))) W.ch.set(Math.floor(s / 120), W.build(Math.floor(s / 120))); await prepare(G.scene, c); W.reset(); }
 function open(id) { const M = MISSIONS[id]; if (game) game.running = false; useWorld(M.place); game = games[id] ??= new Game(ui, input, net, M); game.bind(); cut(); return game; }
 
 /* ---------- mission start ---------- */

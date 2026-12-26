@@ -142,6 +142,6 @@ export const tilt = s => s > GAP.a - RAMP && s < GAP.a ? -.17 * ((s - GAP.a + RA
 export const LANES = [-3.6, 0, 3.6], OWN = LANES, OPPOSITE = [13.9, 17.5, 21.1], EDGES = [-5.9, 5.9], edges = x => x > 8.75 ? [11.7, 23.3] : EDGES;
 export const light = { sun: 3.5, env: .62, dir: SUN };
 // for the map: which side the sea is on [left, right], tunnels, and names along the road
-export const chart = { sea: s => over(zone(s)) ? [1, 1] : [1, 0], get tunnels() { return [[route.m.tunA, route.m.tunB]]; }, places: [[900, 'Marine Drive'], [4200, 'Tunnel'], [7550, 'Haji Ali'], [9000, 'Worli'], [13000, 'Sea Link'], [16216, 'Broken bridge'], [17500, 'Khar']] };
+export const chart = { sea: s => over(zone(s)) ? [1, 1] : [1, 0], get tunnels() { return [[route.m.tunA, route.m.tunB]]; }, get warm() { return [route.m.link + 1250]; } /* the cables of the bridge: seen once before the game starts */, places: [[900, 'Marine Drive'], [4200, 'Tunnel'], [7550, 'Haji Ali'], [9000, 'Worli'], [13000, 'Sea Link'], [16216, 'Broken bridge'], [17500, 'Khar']] };
 export const enter = () => { tint.value.setRGB(.55, .66, .8); weather.wet.value = .47; Object.assign(look.expo, { value: 1 }); look.bloom.value = .55; renderer.toneMappingExposure = .92; };
 export const lighting = scene => daylight(scene, { fog: .00062, far: 170 });
