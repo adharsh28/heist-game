@@ -38,7 +38,7 @@ export const pad = s => STATIONS.find(p => s > p.s - 15 && s < p.s + 29) ?? HIDE
 export const POLES = s => { const l = Math.round(s / LAMP) * LAMP; return Math.abs(l - s) < 6 && lampAt(l) ? [[l, 8.1, .14]] : []; };
 export const floorAt = (s, x) => GROUND(s, x), tilt = () => 0;
 export const LANES = [2.7, -2.7], OWN = [2.7], OPPOSITE = [-2.7], EDGES = [-5.1, 5.1], edges = () => EDGES;
-export const light = { sun: 1.5, env: 1.25, dir: DAWNLIGHT };
+export const light = { sun: 1.5, env: 1.25, dir: DAWNLIGHT, search: .4 }; // search: how bright the helicopter's light looks at this hour
 export const lighting = scene => dawnlight(scene, { sun: light.sun, env: light.env });
 export const enter = () => { tint.value.setRGB(.16, .15, .21); weather.wet.value = .22; look.expo.value = 1.12; look.bloom.value = .75; renderer.toneMappingExposure = 1.05; };
 // The shore in metres east and north of the first point of the real road, from Cap Martin to the west of Villefranche. The land lies to the right.
