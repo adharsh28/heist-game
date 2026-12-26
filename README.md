@@ -1,11 +1,12 @@
 # Zero Trace
 
-A co-op heist game for two to five players, made with Three.js. Two missions are ready, and the host picks one in the lobby:
+A co-op heist game for two to five players, made with Three.js. Three missions are ready, and the host picks one in the lobby:
 
 | Mission | Where | The job |
 | --- | --- | --- |
-| The red stone | Mumbai, 3 pm | An armoured truck on Marine Drive carries the stone in a steel case. Get it out, cross the Sea Link and jump the unfinished bridge. |
-| The blue stone | Swiss Alps, 10:40 pm | The last train along Lake Uri carries the stone in a guarded coach. Take it before Brunnen, then race down the lake road to a closed ski lift. |
+| The red stone | Mumbai, 3 pm | An armoured truck on Marine Drive carries the stone in a steel case. Get it out and bring it to your safe house. |
+| The blue stone | Swiss Alps, 10:40 pm | The last train along Lake Uri carries the stone in a guarded coach. Take it before Brunnen, then race down the lake road. |
+| The green stone | Monaco, 5:10 am | A cruise ship sells the stone on its way into the harbour. Get aboard from your boats, take it from the strongroom or win it at the auction, then race up the coast road. |
 
 There are no rules about how you do it. The police are the problem: they arrest people, and after every job you win they get stronger.
 
@@ -31,15 +32,28 @@ If the ngrok program already works on this computer, its token is found automati
 1. Copy your token from https://dashboard.ngrok.com/get-started/your-authtoken
 2. Copy `.env.example` to a new file called `.env` and paste the token after `NGROK_AUTHTOKEN=`. Git ignores `.env`, so the token stays on your computer.
 
-On ngrok's free plan, friends first see a warning page and press "Visit Site". The first visit downloads about 21 MB per player, and the Swiss mission another 3 MB, which counts towards the plan's monthly data limit.
+On ngrok's free plan, friends first see a warning page and press "Visit Site". The first visit downloads about 7 to 10 MB per player on Low and 22 to 29 MB on the higher picture levels, which counts towards the plan's monthly data limit.
 
 The link works only while the command is running. To keep the game online all the time, `render.yaml` is ready for render.com: New, Blueprint, choose this repository.
 
-One player creates a lobby and shares the room code or the invite link. The host picks the mission. Everyone picks a character and presses "I'm ready". Then the host starts.
+### The lobby
+
+One player creates a lobby and shares the room code or the invite link. The lobby has four tabs:
+
+1. **Mission.** The host picks it.
+2. **Crew.** Everyone picks a character.
+3. **Garage.** Everyone picks their own vehicle and its colour, or takes a seat beside a friend: sports car, motorbike, hatchback, SUV, van, pickup, cargo truck, auto-rickshaw. For the ship there is also a speedboat or a jet ski.
+4. **Plan.** The map of the whole road. Vote for one of three safe houses, draw routes and put pins on the map. The mission cannot start before a safe house is chosen.
+
+Then everyone presses "I'm ready" and the host starts.
+
+### Talking
+
+Write with T, or hold C to talk. In the lobby you can also let the microphone open by itself whenever you speak. The first time, the browser asks for permission. Browsers allow a microphone only on `localhost` and on `https` addresses, so friends on the same Wi-Fi who want to talk should use the ngrok link too. Writing works everywhere.
 
 ### Picture settings
 
-Press "Picture settings" at the top right at any time. Low, Medium, High and Realistic change everything at once, and single options such as shadows, wet road reflections and picture size can be changed one by one. Automatic picks a level for your computer and lowers it if the game gets slow. Every player has their own settings, so friends on slower laptops can play in the same room. For a laptop without a graphics card, use Low or Medium.
+Press "Picture settings" at the top right at any time. Low, Medium, High and Realistic change everything at once, and single options such as shadows, wet road reflections and picture size can be changed one by one. Automatic picks a level for your computer and lowers it if the game gets slow. Every player has their own settings, so friends on slower laptops can play in the same room. For a laptop without a graphics card, use Low. It has its own light models and simple surfaces. Every level also has its own picture size, enlarged to fill the screen: 540 lines on Low, 720 on Medium, 1080 on High.
 
 ## Controls
 
@@ -54,6 +68,8 @@ Press "Picture settings" at the top right at any time. Low, Medium, High and Rea
 | Q, R | Fists or pistol, reload |
 | G | Drop the case so someone else can carry it |
 | 1, 2, 3 | Choose when a list is open |
+| Tab | Large map with your plan |
+| T, C | Write to the crew, hold to talk |
 | V, B, M | Camera, look back, sound |
 | Esc | Pause menu |
 
@@ -74,8 +90,18 @@ Press "Picture settings" at the top right at any time. Low, Medium, High and Rea
 - Uncouple the last coach, turn a signal beside the track to red, pull the emergency brake, or throw the driver out.
 - The mission fails if the train reaches Brunnen with the stone on board.
 
-**Both**
+**The ship**
 
+- Your boats start behind the ship. Match its speed. The stern platform leads to the crew door, the stairs on the right side are for guests, and a hook reaches every railing.
+- Guards ignore guests on the main deck. A waiter's jacket from the changing room behind the kitchen opens the crew doors. Inspector Rane is on board, and she remembers faces.
+- The strongroom is at the front of the lowest deck. Or take a paddle in the auction hall and bid: you need somebody at the computer behind the lobby desk to make the bank believe you.
+- Guards report by radio. A while after you knock one out, somebody asks for him. Take his radio, or stand beside him, and give the right answer.
+- Stop the engines or take the helm to win time. The mission fails if the ship docks before the stone is off.
+- On the water, police boats join in and close the harbour mouth. If you fall in, hold E and a boat comes to you. Your cars wait on the quay.
+
+**All missions**
+
+- The small map shows the road, your friends, the police and the safe house. The door of the safe house opens for you, but if the police watch you drive in, that house is lost and you need the next one. Get out of their sight first: outrun them, wreck them or hide in a tunnel.
 - Steal any car, including police cars.
 - If a car is wrecked, get out or pull your friend out before it explodes, then share another vehicle.
 - If you go down, a teammate can help you up.
@@ -88,21 +114,22 @@ Press "Picture settings" at the top right at any time. Low, Medium, High and Rea
 - The crew can go in by the front or the back door, cut the power behind the building, or drive through the wall of the cells from the car park.
 - After five minutes the prison van leaves. If it gets away, or if the whole crew is caught, the game is over.
 - A stone that was on the prisoner is locked in the evidence room of the same station.
-- Every win raises the police level, up to 7: better aim, more cars, body armour from level 3, spike strips from level 4 and a helicopter in Mumbai from level 5. They also learn the tricks you used, and those take longer next time. The host's browser remembers the level.
+- Every win raises the police level, up to 7: better aim, more cars, body armour from level 3, spike strips from level 4 and a helicopter at night, and in Mumbai from level 5. They also learn the tricks you used, and those take longer next time. The host's browser remembers the level.
 
 ## Folders
 
 | Folder | What is in it |
 | --- | --- |
-| `public/assets/models/characters` | 8 playable characters, Inspector Rane, officers, guards, conductor, six passers-by (GLB) |
-| `public/assets/models/vehicles` | Cars, bikes, truck, train, police cars, helicopter, aircraft, steel case (GLB) |
-| `public/assets/models/world` | Marine Drive, Sea Link and Axenstrasse sections (GLB). The game builds the full 17.8 km and 18.5 km roads from `assets/data` |
+| `public/assets/models/characters` | 8 playable characters, Inspector Rane, officers, guards, conductor, captain, eleven passers-by and guests (GLB) |
+| `public/assets/models/vehicles` | Cars, bikes, trucks, boats, train, cruise ship, police cars and boats, helicopter, aircraft, steel case (GLB) |
+| `public/assets/models/light` | Light copies of all people and vehicles for the Low picture level, made by `tools/make_light_models.mjs` |
+| `public/assets/models/world` | Marine Drive, Sea Link and Axenstrasse sections (GLB). The game builds the full roads of 17.8, 18.5 and 17.2 km from `assets/data` |
 | `public/assets/models/animations` | 71 motion clips shared by all characters (GLB) |
 | `public/js` | The game. `missions` has one file per mission |
 | `server` | Lobby and message server, with tests (`npm test`) |
-| `blender` | `heist-game.blend`: 1 Characters, 2 Vehicles, 3 World - Mumbai, 4 World - Swiss Alps |
+| `blender` | `heist-game.blend`: 1 Characters, 2 Vehicles, 3 World - Mumbai, 4 World - Swiss Alps, 5 The ship and the boats |
 | `tools` | Scripts that made the models |
 
-`public/js/game.js` is what each player's browser runs. `public/js/host.js` runs only for the host and controls traffic, guards, police and rules; `law.js` adds arrests and breakouts. `public/js/missions/truck.js` and `train.js` hold what is special about each mission, and `mumbai.js` and `alps.js` build the two places. `public/js/config.js` has the characters, vehicles and their numbers, so start there to change the balance.
+`public/js/game.js` is what each player's browser runs. `public/js/host.js` runs only for the host and controls traffic, guards, police and rules; `law.js` adds arrests and breakouts. `public/js/missions/truck.js`, `train.js` and `ship.js` hold what is special about each mission, and `mumbai.js`, `alps.js` and `monaco.js` build the three places. `public/js/config.js` has the characters, vehicles, safe houses and their numbers, so start there to change the balance.
 
 See [CREDITS.md](CREDITS.md) for sources and licences.
