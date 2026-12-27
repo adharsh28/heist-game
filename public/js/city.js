@@ -6,7 +6,7 @@ import { V3, clamp, lerp, rng, cv, std, tex } from './core.js';
 import { hook, surface, road as roadSurface } from './surfaces.js';
 import { Q, onQuality } from './settings.js';
 import { L } from './road.js';
-import { farGeo } from './models.js';
+import { farGeo, kerbGeo } from './models.js';
 const FONT = '"Barlow Condensed",Arial Narrow,sans-serif', pick = (l, k) => l[Math.floor(k * l.length) % l.length];
 
 /* ---------- the pictures ---------- */
@@ -88,7 +88,7 @@ export class CityKit {
     this.finish(g, B, R, trees, post, X); this.parked(C, X);
   }
   finish(g, B, R, trees, post, X) { const a = B.mesh(this.mat, 1), b = R.mesh(this.road); if (a) g.add(a); if (b) g.add(b); const T = this.trees, l = T.map(() => []); trees.forEach(([s, x, e], i) => { const p = this.at(s, x, this.base(s, x) + this.kerb - .05); l[i % T.length].push({ p, r: i * 2.4, s: [e, e * (.9 + i % 5 * .06), e] }); }); T.forEach((t, i) => X.small(X.inst(t.geo, t.mat, l[i], Q.shadows > 1))); X.inst(this.lamp.post, this.lamp.postMat, post); if (this.lamp.head) X.inst(this.lamp.head, this.lamp.headMat, post, false); }
-  parked(C, X) { const KIND = ['hatch', 'van', 'hatch'], COL = [0xe8e6de, 0x20262c, 0x8a1c1a, 0x2a4a72, 0x9aa0a4, 0x5a6a4a, 0xc8a24a, 0xd8d4c8], by = new Map(); for (const q of C.cars) { const k = KIND[q.k], h = this.heading(q.s, q.x), p = this.at(q.s, q.x, this.base(q.s, q.x) + .02); (by.get(k) ?? by.set(k, []).get(k)).push({ p, r: q.dir > 0 ? h : h + Math.PI, c: new THREE.Color(pick(COL, q.c)) }); } for (const [k, l] of by) X.small(X.inst(farGeo(k), farGeo.mat(), l)); }
+  parked(C, X) { const KIND = ['hatch', 'van', 'hatch'], COL = [0xe8e6de, 0x20262c, 0x8a1c1a, 0x2a4a72, 0x9aa0a4, 0x5a6a4a, 0xc8a24a, 0xd8d4c8], by = new Map(); for (const q of C.cars) { const k = KIND[q.k], h = this.heading(q.s, q.x), p = this.at(q.s, q.x, this.base(q.s, q.x) + .02); (by.get(k) ?? by.set(k, []).get(k)).push({ p, r: q.dir > 0 ? h : h + Math.PI, c: new THREE.Color(pick(COL, q.c)) }); } for (const [k, l] of by) X.small(X.inst((Q.shadows > 2 ? farGeo : kerbGeo)(k), farGeo.mat(), l)); }
 
   /* ---------- what stands on the ground ---------- */
   tone(q) { const [h, s, l] = this.st.tint(); return new THREE.Color().setHSL(h + (q.r - .5) * .1, s, l + (q.r * 7 % 1) * .14); }
