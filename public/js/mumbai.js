@@ -14,7 +14,8 @@ import { Streets } from './streets.js';
 import { CityKit } from './city.js';
 const rd = makeRoad(s => elev(s)); export const { route, set: setRoute, heading, curv, at, pitch, scale } = rd;
 export function elev(s) { const m = route.m; let y = 5; y -= 1.8 * smooth(m.tunA - 260, m.tunA + 120, s) * (1 - smooth(m.tunB - 120, m.tunB + 260, s)); y += 11 * smooth(m.link - 500, m.link + 700, s) + 5 * Math.exp(-(((s - m.link - 1250) / 520) ** 2)); return y - 5 * smooth(m.linkEnd + 2300, m.linkEnd + 2900, s); }
-export const zone = (s, x = 0) => { if (x > 28) return 'street'; const m = route.m; return s > m.tunA && s < m.tunB ? 'tunnel' : s < m.coast ? 'marine' : s < m.link - 150 ? 'coast' : s < m.linkEnd + 60 ? 'link' : s < m.linkEnd + 2500 ? 'spur' : 'khar'; };
+export const zone = (s, x = 0) => { if (x > 28) return 'street'; const m = route.m; return s > m.tunA && s < m.tunB ? 'tunnel' : s < whole(m.coast) ? 'marine' : s < whole(m.link - 150) ? 'coast' : s < whole(m.linkEnd + 60) ? 'link' : s < whole(m.linkEnd + 2500) ? 'spur' : 'khar'; };
+const whole = s => Math.round(s / L) * L; // the ground is built in whole pieces, so the rules for it change at the same places
 const over = z => z === 'link' || z === 'spur';
 // Police stations stand on the land side of these straight stretches.
 export const STATIONS = [{ s: 2180, x: 28.5 }, { s: 5540, x: 28.5 }, { s: 9490, x: 28.5 }], HOUSE = { name: 'mumbai', y: .2, wall: 0xe6d8b4, band: 0x23407c, sign: '#23407c', text: 'MUMBAI POLICE', night: 0 };
@@ -157,7 +158,7 @@ export const GROUND = (s, x) => { const z = zone(s); if (x > 25.2 && streets().c
 export const LIMIT = (s, x, foot) => { const z = zone(s), C = streets().chunkAt(s); if (C && (C.join || x > 60)) { const [a, b] = streets().limit(s, x) ?? [null, 24.85]; return [a ?? (z === 'marine' ? -16.7 : foot ? -11.6 : -7.35), b]; } const p = z === 'coast' && pad(s); if (p) return [foot ? -11.6 : -7.35, p.x + (p.id ? 9 : foot ? 15 : 13.6)]; if (z === 'tunnel') return x < 8.75 ? [-7.2, 7.2] : [10.3, 24.7]; if (over(z)) return [-7.35, 24.85]; if (z === 'marine') return [-16.7, 31]; return foot ? [-11.6, 38] : [-7.35, 24.85]; };
 export const POLES = (s, x) => { if (x > 30) return []; const out = [], z = zone(s); if (z !== 'tunnel') { const l = Math.round((s - 20) / 40) * 40 + 20; if (Math.abs(l - s) < 6 && !mouth(l, 1)) out.push([l, 8.75, .2]); } if (z === 'marine') { const c = Math.floor(s / 120) * 120, k = Math.round((s - c - 5) / 14); if (k >= 0 && k <= 8) { out.push([c + 5 + k * 14, -9.2, .3], [c + 9 + k * 14, 28.2, mouth(c + 9 + k * 14, 1) ? -9 : .3]); } } return out; };
 const inGap = s => s > GAP.a && s < GAP.b;
-export const floorAt = (s, x) => inGap(s) ? -60 : x > -7.2 && x < 7.2 && s > GAP.a - RAMP && s <= GAP.a ? RAMP_H * ((s - GAP.a + RAMP) / RAMP) ** 1.6 : GROUND(s, x);
+export const floorAt = (s, x) => inGap(s) && x < 60 ? -60 : x > -7.2 && x < 7.2 && s > GAP.a - RAMP && s <= GAP.a ? RAMP_H * ((s - GAP.a + RAMP) / RAMP) ** 1.6 : GROUND(s, x);
 export const tilt = s => s > GAP.a - RAMP && s < GAP.a ? -.17 * ((s - GAP.a + RAMP) / RAMP) : 0; // extra nose-up angle on the ramp
 export const LANES = [-3.6, 0, 3.6], OWN = LANES, OPPOSITE = [13.9, 17.5, 21.1], EDGES = [-5.9, 5.9], edges = x => x > 8.75 ? [11.7, 23.3] : EDGES;
 export const light = { sun: 3.5, env: .62, dir: SUN };

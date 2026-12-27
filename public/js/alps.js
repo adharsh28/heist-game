@@ -31,7 +31,9 @@ const flat = s => Math.max(1 - smooth(3500, 3720, s), box(8940, 9560, 90, s), sm
 // The villages reach up to x = 108, and the old mountain road runs along the slope above the lake at x = 88.
 const UPPER = 88, REACH = 108, rise = steps([[56, 0], [83, 2.4]]), inTown = s => [[1560, 3480], [9000, 9480], [14160, 15480]].some(([a, b]) => s >= a && s <= b);
 let UP; const upper = s => (UP ??= bench(route.len, s => .86 * natural(s, UPPER), s => inTown(s) || s > 15480 || s < 1560 ? rise(UPPER) : null))(s);
-export const lay = (s, x) => x < 31 ? 0 : x > 72 && !inTown(s) && s < 15480 ? upper(s) : rise(x);
+const YARD = SAFES.train.filter(h => h.street); // the yard of a safe house is level
+export const lay = (s, x) => { for (const h of YARD) if (s > h.s - 31 && s < h.s + 17 && x > h.x - 4 && x < h.x + 10.4) x = Math.min(x, h.x); return height(s, x); };
+const height = (s, x) => x < 31 ? 0 : x > 72 && !inTown(s) && s < 15480 ? upper(s) : rise(x);
 let ST; export const streets = () => ST ??= new Streets({ len: route.len, at, scale, edge: 7.35, front: 14.5, hi: REACH, lim: 4.4, cw: 4.4, cp: 1.5, alley: 5, aves: [{ x: 0, hw: 7.2, pw: 7.2, name: 'Axenstrasse' }, { x: 50, hw: 4.2, pw: 5.8, park: 1, name: s => s < 4000 ? 'Dorfstrasse' : s < 10000 ? 'Bergstrasse' : 'Bahnhofstrasse' }, { x: UPPER, hw: 4, pw: 5.6, park: 1, name: s => inTown(s) ? s < 4000 ? 'Kirchgasse' : s < 10000 ? 'Oberdorf' : 'Schwyzerstrasse' : 'Alte Bergstrasse' }], names: i => ['Seegasse', 'Postgasse', 'Mühlegasse', 'Schulweg', 'Rosengasse', 'Bachweg', 'Gotthardgasse', 'Kapellweg'][i * 5 % 8],
   chunk: i => { const a = i * L, b = a + L; if (a < 1560 || b > 17400) return null; if (inTown(a) && inTown(b) && b - a === L && inTown(a + 60)) return { kind: 'city', first: 1, join: true, lo: 7.35, rough: false }; return { kind: a >= 15480 && i % 4 === 1 ? 'lane' : 'road' }; },
   hold: [...STATIONS.map(p => [p.s - 17, p.s + 31, 7.3, 31]), ...HIDES.map(h => [h.s - 33, h.s + 19, 7.3, 21]), ...SAFES.train.filter(h => h.street).map(h => [h.s - 32, h.s + 18, h.x - 4, h.x + 10.5]), [STATION - 36, STATION + 36, 7.3, 32], [9220, 9266, 7.3, 33]],
