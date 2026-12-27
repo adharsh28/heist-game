@@ -22,13 +22,16 @@ export class Streets {
     for (const C of this.C) if (C) this.cross(C); for (const C of this.C) if (C) this.fill(C); this.ends(); this.graph();
   }
   get last() { return this.aves.length - 1; }
-  has(C, k) { return !!C && (C.kind === 'city' ? k >= C.first : k === this.last); }
+  // where the shore bends sharply there is room for fewer streets
+  top(C) { return C?.last ?? this.last; }
+  end(C) { return C?.hi ?? this.hi; }
+  has(C, k) { return !!C && (C.kind === 'city' ? k >= C.first && k <= this.top(C) : k === this.last); }
   held(s0, s1, x0, x1, e = 0) { return this.hold.some(h => s1 > h[0] - e && s0 < h[1] + e && x1 > h[2] - e && x0 < h[3] + e); }
 
   /* ---------- where the cross streets are ---------- */
   cross(C) {
-    const { i, s0 } = C, top = this.last, sp = this.special.find(q => q[0] === i); if (C.kind === 'road') return; if (C.kind === 'lane') { C.c = s0 + 60; C.a = 0; C.b = top; return; }
-    const free = c => !(C.rough && C.first < 2 && this.skew(c) > .7) && !this.held(c - 9, c + 9, C.join ? this.edge : C.lo, this.hi), l = sp ? [28, 92, 24, 96] : [36 + Math.round(H(i, 1) * 12) * 4, 60, 40, 80, 28, 92, 20, 100]; const c = l.map(q => s0 + q).find(free); if (c == null) return; C.c = c; C.a = C.join ? 0 : C.first; C.b = top;
+    const { i, s0 } = C, top = this.top(C), sp = this.special.find(q => q[0] === i); if (C.kind === 'road') return; if (C.kind === 'lane') { C.c = s0 + 60; C.a = 0; C.b = top; return; }
+    const free = c => !(C.rough && C.first < 2 && this.skew(c) > .7) && !this.held(c - 9, c + 9, C.join ? this.edge : C.lo, this.end(C)), l = sp ? [28, 92, 24, 96] : [36 + Math.round(H(i, 1) * 12) * 4, 60, 40, 80, 28, 92, 20, 100]; const c = l.map(q => s0 + q).find(free); if (c == null) return; C.c = c; C.a = C.join ? 0 : C.first; C.b = top;
     if (!sp && H(i, 2) < .22 && top > C.first) C.b = top - 1; else if (!sp && C.join && H(i, 3) < .14 && !(this.C[i - 1]?.a > 0)) C.a = C.first; if (this.must?.includes(i)) { C.a = C.join ? 0 : C.first; C.b = top; }
   }
   // how far the streets lean over where the main road bends sharply (0: square, 1: folded)
@@ -38,16 +41,16 @@ export class Streets {
 
   /* ---------- what stands between the streets ---------- */
   fill(C) {
-    const { i, s0 } = C, s1 = s0 + L, A = this.aves, r = dice(i * 9173 + 77); if (C.kind !== 'city') { if (C.kind === 'lane') { const w = this.cw + .6; for (const e of [-1, 1]) C.solid.push([e < 0 ? C.c - w - 7 : C.c + w, e < 0 ? C.c - w : C.c + w + 7, this.edge + 7, A[this.last].x - A[this.last].hw - .8, LOW]); } return; }
-    const strips = []; if (C.first === 1) strips.push([0, this.front, A[1].x - A[1].pw]); else strips.push([-1, C.lo, A[C.first].x - A[C.first].pw]); for (let k = C.first; k < this.last; k++) strips.push([k, A[k].x + A[k].pw, A[k + 1].x - A[k + 1].pw]); strips.push([this.last, A[this.last].x + A[this.last].pw, this.hi]);
+    const { i, s0 } = C, s1 = s0 + L, A = this.aves, T = this.top(C), r = dice(i * 9173 + 77); if (C.kind !== 'city') { if (C.kind === 'lane') { const w = this.cw + .6; for (const e of [-1, 1]) C.solid.push([e < 0 ? C.c - w - 7 : C.c + w, e < 0 ? C.c - w : C.c + w + 7, this.edge + 7, A[this.last].x - A[this.last].hw - .8, LOW]); } return; }
+    const strips = []; if (C.first === 1) strips.push([0, this.front, A[1].x - A[1].pw]); else strips.push([-1, C.lo, A[C.first].x - A[C.first].pw]); for (let k = C.first; k < T; k++) strips.push([k, A[k].x + A[k].pw, A[k + 1].x - A[k + 1].pw]); strips.push([T, A[T].x + A[T].pw, this.end(C)]);
     for (const [k, xa, xb] of strips) {
       const xm = (xa + xb) / 2, m = this.m(C.c ?? s0 + 60, xm), cut = k >= 0 && this.passes(C, k), w = (this.cw + this.cp) / m, pieces = cut ? [[s0, C.c - w], [C.c + w, s1]] : [[s0, s1]]; C.ground.push({ k, xa, xb, m, cut, w: this.cw / m });
       const sp = this.special.find(q => q[0] === i && q[1] === k), big = sp && pieces.reduce((a, b) => b[1] - b[0] > a[1] - a[0] ? b : a);
-      for (const p of pieces) { const [a, b] = p; if ((b - a) * m < 5) { continue; } if (p === big) this.place(C, sp, a, b, xa, xb, m, k, r, cut ? (a === s0 ? 1 : -1) : 0); else if (k === -1 || C.rough && k < 2 || m < .42) this.green(C, a, b, xa, xb, m); else if (xb - xa >= 26) { const g = this.alley, d = (xb - xa - g) / 2; this.row(C, a, b, xa, xa + d, m, k, -1, r); this.row(C, a, b, xb - d, xb, m, k, 1, r); C.alleys.push([a, b, xa + d, xb - d]); } else this.row(C, a, b, xa, xb, m, k, k === this.last ? -1 : 1, r); }
+      for (const p of pieces) { const [a, b] = p; if ((b - a) * m < 5) { continue; } if (p === big) this.place(C, sp, a, b, xa, xb, m, k, r, cut ? (a === s0 ? 1 : -1) : 0); else if (k === -1 || C.rough && k < 2 || m < .42) this.green(C, a, b, xa, xb, m); else if (xb - xa >= 26) { const g = this.alley, d = (xb - xa - g) / 2; this.row(C, a, b, xa, xa + d, m, k, -1, r); this.row(C, a, b, xb - d, xb, m, k, 1, r); C.alleys.push([a, b, xa + d, xb - d]); } else this.row(C, a, b, xa, xb, m, k, k === T ? -1 : 1, r); }
     }
     if (C.join && this.barrier) { let from = null; for (let s = s0; s <= s1; s += 4) { const b = s < s1 && !this.mouth(s + 2, 1) && this.barrier(s + 2); if (b && from == null) from = [s, b]; else if (!b && from) { C.solid.push([from[0], s, ...from[1], CARS]); from = null; } } }
     // cars at the kerb
-    for (let k = C.first; k <= this.last; k++) { const a = A[k]; if (!a.park) continue; const m = this.m(s0 + 60, a.x); if (m < .5) continue; for (const e of [-1, 1]) { if (a.park < 2 && e < 0) continue; for (let s = s0 + 4 / m; s < s1 - 4 / m; s += 6.2 / m) { if (r() > .3 || C.c != null && Math.abs(s - C.c) * m < this.cw + 9 || this.held(s - 4, s + 4, a.x - a.pw - 2, a.x + a.pw + 2) || (C.gates ?? []).some(q => Math.abs(q[0] - s) * m < 8 && Math.abs(q[1] - a.x) < 14)) continue; const x = a.x + e * (a.hw - 1.12); C.cars.push({ s: s + (r() - .5) / m, x, dir: e, k: r() * 3 | 0, c: r() }); C.solid.push([s - 2.15 / m, s + 2.15 / m, x - .92, x + .92, LOW]); } } }
+    for (let k = C.first; k <= T; k++) { const a = A[k]; if (!a.park) continue; const m = this.m(s0 + 60, a.x); if (m < .5) continue; for (const e of [-1, 1]) { if (a.park < 2 && e < 0) continue; for (let s = s0 + 4 / m; s < s1 - 4 / m; s += 6.2 / m) { if (r() > .3 || C.c != null && Math.abs(s - C.c) * m < this.cw + 9 || this.held(s - 4, s + 4, a.x - a.pw - 2, a.x + a.pw + 2) || (C.gates ?? []).some(q => Math.abs(q[0] - s) * m < 8 && Math.abs(q[1] - a.x) < 14)) continue; const x = a.x + e * (a.hw - 1.12); C.cars.push({ s: s + (r() - .5) / m, x, dir: e, k: r() * 3 | 0, c: r() }); C.solid.push([s - 2.15 / m, s + 2.15 / m, x - .92, x + .92, LOW]); } } }
   }
   lot(C, q) { C.lots.push(q); if (q.solid !== 0) C.solid.push([q.s0, q.s1, q.x0, q.x1, q.solid ?? WALL]); return q; }
   green(C, a, b, xa, xb, m) { for (const h of this.hold) if (h[1] > a && h[0] < b && h[3] > xa && h[2] < xb) { if (h[0] - a > 2) this.green(C, a, h[0], xa, xb, m); if (b - h[1] > 2) this.green(C, h[1], b, xa, xb, m); if (xb - h[3] > 3) this.lot(C, { kind: 'green', s0: Math.max(a, h[0]), s1: Math.min(b, h[1]), x0: h[3], x1: xb, m, h: 1.5, solid: LOW }); return; } this.lot(C, { kind: 'green', s0: a, s1: b, x0: xa, x1: xb, m, h: 1.5, solid: LOW }); }
@@ -72,7 +75,7 @@ export class Streets {
   }
   rest(C, a, b, xa, xb, m, k, r) { if ((b - a) * m < 9) return; const g = this.alley, d = (xb - xa - g) / 2; if (d > 8) { this.row(C, a, b, xa, xa + d, m, k, -1, r); this.row(C, a, b, xb - d, xb, m, k, 1, r); C.alleys.push([a, b, xa + d, xb - d]); } else this.row(C, a, b, xa, xb, m, k, 1, r); }
   // a wall where the open ground of one stretch meets a stretch without any
-  span(C) { return !C ? null : C.kind === 'city' ? [C.join ? this.edge : C.lo, this.hi] : [this.aves[this.last].x - this.lim, this.aves[this.last].x + this.lim]; }
+  span(C) { return !C ? null : C.kind === 'city' ? [C.join ? this.edge : C.lo, this.end(C)] : [this.aves[this.last].x - this.lim, this.aves[this.last].x + this.lim]; }
   ends() { for (let i = 0; i <= this.n; i++) { const A = this.C[i - 1], B = this.C[i], a = this.span(A), b = this.span(B), wall = (C, [x0, x1], o) => { if (!C) return; const cut = !o ? [[x0, x1]] : [[x0, Math.min(x1, o[0])], [Math.max(x0, o[1]), x1]]; for (const [p, q] of cut) if (q - p > .8) { const s = i * L, d = C === A ? -1 : 1; this.lot(C, { kind: 'stop', s0: Math.min(s, s + d * 1.2), s1: Math.max(s, s + d * 1.2), x0: p, x1: q, m: 1, h: 3.4 }); } }; if (a) wall(A, a, b); if (b) wall(B, b, a); } }
 
   /* ---------- streets as a net of points ---------- */
@@ -105,12 +108,12 @@ export class Streets {
   car(discs, r) { let best = null; for (const [s, x] of discs) { if (x < this.edge - 3) continue; const m = this.m(s, x), e = (r + 1) / m; for (const b of this.boxes(s - e, s + e)) { if (x < b[2] - r || x > b[3] + r) continue; const cs = cl(s, b[0], b[1]), cx = cl(x, b[2], b[3]); let ds = (s - cs) * m, dx = x - cx, d = Math.hypot(ds, dx); if (d >= r) continue; let p = r - d; if (d < 1e-4) { const o = [[(s - b[0]) * m, -1, 0], [(b[1] - s) * m, 1, 0], [x - b[2], 0, -1], [b[3] - x, 0, 1]].sort((p, q) => p[0] - q[0])[0]; ds = o[1]; dx = o[2]; d = 1; p = o[0] + r; } if (!best || p > best.d) best = { d: p, ns: ds / d, nx: dx / d, m, soft: 1 }; } } return best; }
   hit(s0, x0, s1, x1) { if (x0 < this.edge && x1 < this.edge) return 2; let t = 2; for (const b of this.boxes(Math.min(s0, s1), Math.max(s0, s1) + .01)) if (b[4] === WALL) t = Math.min(t, seg(b, s0, x0, s1, x1)); return t; }
   // the roadway is flat, everything beside it is a kerb higher
-  roadway(s, x) { const C = this.chunkAt(s); if (!C || x < this.edge) return false; if (C.kind !== 'city') return true; for (let k = C.first; k <= this.last; k++) if (Math.abs(x - this.aves[k].x) < this.aves[k].hw) return true; if (C.c == null) return false; for (const g of C.ground) if (g.cut && Math.abs(s - C.c) < g.w) { const hi = g.k + 1 <= this.last ? this.aves[g.k + 1].x : this.hi; if (x > (g.k ? this.aves[g.k].x : 0) && x < hi) return true; } return false; }
+  roadway(s, x) { const C = this.chunkAt(s); if (!C || x < this.edge) return false; if (C.kind !== 'city') return true; for (let k = C.first; k <= this.top(C); k++) if (Math.abs(x - this.aves[k].x) < this.aves[k].hw) return true; if (C.c == null) return false; for (const g of C.ground) if (g.cut && Math.abs(s - C.c) < g.w) { const hi = g.k + 1 <= this.top(C) ? this.aves[g.k + 1].x : this.end(C); if (x > (g.k ? this.aves[g.k].x : 0) && x < hi) return true; } return false; }
   // the height of the ceiling over a place, or 0 under the open sky
   roof(s, x) { const C = x > this.edge ? this.chunkAt(s) : null; if (C) for (const q of C.lots) if ((q.open || q.part === 'roof') && s > q.s0 && s < q.s1 && x > q.x0 && x < q.x1) return q.open ?? 4.6; return 0; }
   // the opening in the main road's edge where a street comes in
   mouth(s, e = 0) { const C = this.chunkAt(s); return !!C && C.c != null && C.a === 0 && Math.abs(s - C.c) < this.cw + 1.6 + e; }
-  limit(s, x) { const C = this.chunkAt(s); if (!C) return null; const a = this.aves[this.last]; if (C.kind === 'city') return C.join ? [null, this.hi] : x < (this.edge + C.lo) / 2 ? null : [C.lo + .2, this.hi]; if (C.kind === 'lane' && Math.abs(s - C.c) < this.cw + 9) return [null, a.x + this.lim]; return x < this.edge + 12 ? null : [a.x - this.lim, a.x + this.lim]; }
+  limit(s, x) { const C = this.chunkAt(s); if (!C) return null; const a = this.aves[this.last]; if (C.kind === 'city') return C.join ? [null, this.end(C)] : x < (this.edge + C.lo) / 2 ? null : [C.lo + .2, this.end(C)]; if (C.kind === 'lane' && Math.abs(s - C.c) < this.cw + 9) return [null, a.x + this.lim]; return x < this.edge + 12 ? null : [a.x - this.lim, a.x + this.lim]; }
   // the name of the street somebody is on
   name(s, x) { if (x < this.edge && s > 0) return this.water && s < this.water ? '' : this.title(0, s); const o = this.near(s, x, false); if (!o || o.d > 14) return ''; return o.k >= 0 ? this.title(o.k, s) : this.names(Math.floor(o.s / L)); }
   title(k, s) { const n = this.aves[k].name; return typeof n === 'function' ? n(s) : n; }
