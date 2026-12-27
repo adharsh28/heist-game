@@ -43,7 +43,7 @@ One player creates a lobby and shares the room code or the invite link. The lobb
 1. **Mission.** The host picks it.
 2. **Crew.** Everyone picks a character.
 3. **Garage.** Everyone picks their own vehicle and its colour, or takes a seat beside a friend: sports car, motorbike, hatchback, SUV, van, pickup, cargo truck, auto-rickshaw. For the ship there is also a speedboat or a jet ski.
-4. **Plan.** The map of the whole place with its streets. Vote for one of five or six safe houses, draw routes and put pins on the map. The mission cannot start before a safe house is chosen.
+4. **Plan.** The map of the whole city with its streets, buildings and places. Click any building to make it your safe place, or vote for one of the ready ones. Drag to move, use the wheel to zoom, and press "Whole city" to see everything at once. You can also draw routes and put pins on the map. The mission cannot start before a safe house is chosen.
 
 Then everyone presses "I'm ready" and the host starts. After a win the host can go straight on to the next mission.
 
@@ -72,7 +72,7 @@ Press "Picture settings" at the top right at any time. Low, Medium, High and Rea
 | Q, R | Fists or pistol, reload |
 | G | Drop the case so someone else can carry it |
 | 1, 2, 3 | Choose when a list is open |
-| Tab | Large map: click a safe house to choose it, wheel to zoom |
+| Tab | Large map: click any building to hide there, drag to move, wheel to zoom |
 | T, C | Write to the crew, hold to talk |
 | V, B, M | Camera, look back, sound |
 | Esc | Pause menu |
@@ -136,6 +136,6 @@ Press "Picture settings" at the top right at any time. Low, Medium, High and Rea
 | `blender` | `heist-game.blend`: 1 Characters, 2 Vehicles, 3 World - Mumbai, 4 World - Swiss Alps, 5 World - Monaco, 6 The ship Solenne |
 | `tools` | Scripts that made the models |
 
-`public/js/game.js` is what each player's browser runs. `public/js/host.js` runs only for the host and controls traffic, guards, police and rules; `law.js` adds arrests and breakouts. `public/js/missions/truck.js`, `train.js` and `ship.js` hold what is special about each mission, and `mumbai.js`, `alps.js` and `monaco.js` build the three places. `streets.js` plans the streets and blocks beside the main road and finds the way through them, and `city.js` draws them. `public/js/config.js` has the characters, vehicles, safe houses and their numbers, so start there to change the balance.
+`public/js/game.js` is what each player's browser runs. `public/js/host.js` runs only for the host and controls traffic, guards, police and rules; `law.js` adds arrests and breakouts. `public/js/missions/truck.js`, `train.js` and `ship.js` hold what is special about each mission, and `mumbai.js`, `alps.js` and `monaco.js` build the three places. `streets.js` plans the streets and blocks beside the main road and finds the way through them, and `city.js` draws them. `map.js` draws the maps, and `homes.js` turns a plot picked on the map into a safe house. `public/js/config.js` has the characters, vehicles, safe houses and their numbers, so start there to change the balance.
 
 See [CREDITS.md](CREDITS.md) for sources and licences.
