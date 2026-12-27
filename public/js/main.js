@@ -13,7 +13,7 @@ import { CREW, SLOTS } from './config.js';
 import { Lobby } from './lobby.js';
 import { Talk, voice } from './talk.js';
 import { Garage, pictures } from './garage.js';
-import { RouteMap, toWorld, nearest, CREWCOL } from './map.js';
+import { RouteMap, toWorld, toMap, nearest, CREWCOL } from './map.js';
 import { at, heading, seaTime, light, useWorld, route, chart } from './world.js';
 import { MISSIONS } from './missions/index.js';
 import { startAudio, music, score, siren, drive, mute, audio, pauseAudio, fx, hum, rumble } from './audio.js';
@@ -67,7 +67,7 @@ function arrange(r) { game.park(r.players); const keep = new Set(r.players.map(p
 function toLobby() { ui.fade(0); ui.bars(0); body.dataset.mode = mode = 'x'; for (const P of game.players.values()) { P.p.removeFromParent(); P.tag?.removeFromParent(); } game.players.clear(); for (const n of game.npcs.values()) { n.on = 0; n.p.visible = false; } }
 on('back', () => net.send({ t: 'reopen' })); on('quit', () => { pause(false); net.send({ t: 'leave' }); location.hash = ''; location.reload(); }); on('resume', () => pause(false)); on('snd', () => { mute(audio.on); text($('snd'), audio.on ? 'Sound on' : 'Sound off'); $('snd').blur(); }); on('pz', () => pause());
 settingsPanel();
-function pause(v = !paused) { if (mode !== 'play' && !paused) return; paused = v; $('pause').hidden = !v; if (v) { document.exitPointerLock?.(); $('resume').focus(); } } document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play' && !paused && !talk.typing && !window.__TEST) pause(true); });
+function pause(v = !paused) { if (mode !== 'play' && !paused) return; paused = v; $('pause').hidden = !v; if (v) { document.exitPointerLock?.(); $('resume').focus(); } } document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play' && !paused && !talk.typing && !window.__TEST && $('bigmap').hidden) pause(true); });
 $('talki').addEventListener('blur', () => body.classList.remove('typing')); $('tmap').addEventListener('click', () => bigMap()); $('tchat').addEventListener('click', () => talk.open()); for (const [n, v] of [['pointerdown', 1], ['pointerup', 0], ['pointercancel', 0], ['pointerleave', 0]]) $('ttalk').addEventListener(n, e => { e.preventDefault(); if (v && !talk.on) talk.start(); talk.key = v; });
 
 /* ---------- missions ---------- */
@@ -89,11 +89,16 @@ const faces = {}; function portraits() { const sc = new THREE.Scene(); if (Q.lit
 const plan = {
   mini: new RouteMap(), large: new RouteMap(), t: 0, items: [], tags: [],
   size(c, w, h) { const d = Math.min(2, devicePixelRatio || 1), W = Math.round(w * d), H = Math.round(h * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return g; },
-  tick(dt) { const G = game, on = mode === 'play' && !!G.me && !G.over; $('mini').hidden = !on; if ((this.t -= dt) > 0) return; this.t = Q.lite ? .1 : .06; if (on && !window.__skip) { const c = $('mini'), w = c.clientWidth; if (w) this.mini.mini(this.size(c, w, w), w, G, this.items); const b = $('bigmap'); if (!b.hidden) { const m = b.firstElementChild, W = m.clientWidth, H = m.clientHeight; this.large.big(this.size(m, W, H), W, H, { z: 1, pan: [0, 0], mission: G.M, safe: G.m.house, known: [...(G.police?.houses ?? []), ...(G.m.known ?? [])], items: this.items, game: G }); } } if (G.me) for (const t of this.tags) { const d = t.position.distanceTo(G.cam.position); t.visible = d < 380; const k = clamp(d * .05, .8, 11); t.scale.set(k * 1.6, k * .4, 1); } },
+  tick(dt) { const G = game, on = mode === 'play' && !!G.me && !G.over; $('mini').hidden = !on; if ((this.t -= dt) > 0) return; this.t = Q.lite ? .1 : .06; if (on && !window.__skip) { const c = $('mini'), w = c.clientWidth; if (w) this.mini.mini(this.size(c, w, w), w, G, this.items); const b = $('bigmap'); if (!b.hidden) { const m = b.firstElementChild, W = m.clientWidth, H = m.clientHeight; this.large.big(this.size(m, W, H), W, H, { ...this.frame(G, W, H), mission: G.M, safe: G.m.house, known: G.m.known ?? [], items: this.items, game: G }); } } if (G.me) for (const t of this.tags) { const d = t.position.distanceTo(G.cam.position); t.visible = d < 380; const k = clamp(d * .05, .8, 11); t.scale.set(k * 1.6, k * .4, 1); } },
+  // the large map opens around you and the safe house; the wheel shows more or less of it
+  zoom: 1, frame(G, W, H) { const h = G.safe, L = this.large, a = toMap(G.me.s, G.me.x), b = h && G.m.case.st !== 'vault' ? toMap(h.s, h.x ?? 0) : toMap(G.C.goal(), G.C.v.x), f = L.fit(W, H, 1, [0, 0], G.M.span), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], far = Math.hypot(a[0] - b[0], a[1] - b[1]), z = clamp(Math.min(W, H) * .62 / Math.max(420, far) / f.k, 1, 24) * this.zoom; return { z, pan: z * 1 <= 1.05 ? [0, 0] : [c[0] - f.cx, c[1] - f.cy] }; },
   // pins from the planning table also stand in the world
   marks(G) { for (const t of this.tags) t.removeFromParent(); this.tags = this.items.filter(q => q.kind === 'pin' && q.t).map(q => { const [x, z] = toWorld(q.p[0]), t = nameTag(q.t); t.position.set(x, at(nearest(q.p[0]), 0).y + 3.2, z); t.material.color.set(CREWCOL[q.c] ?? '#fff'); G.scene.add(t); return t; }); },
 };
-function bigMap(v = $('bigmap').hidden) { $('bigmap').hidden = !v; plan.t = 0; if (v && mode === 'play') plan.tick(0); } let spkT = 0;
+$('bigmap').addEventListener('wheel', e => { e.preventDefault(); plan.zoom = clamp(plan.zoom * (e.deltaY < 0 ? 1.3 : 1 / 1.3), .02, 12); plan.t = 0; }, { passive: false });
+function bigMap(v = $('bigmap').hidden) { plan.zoom = 1; $('bigmap').hidden = !v; plan.t = 0; if (v && mode === 'play') { plan.tick(0); document.exitPointerLock?.(); } else if (!v && mode === 'play' && !paused && !body.classList.contains('touch') && !window.__TEST) canvas.requestPointerLock?.()?.catch?.(() => { }); }
+// a click on a safe house on the large map makes it the new goal
+$('bigmap').addEventListener('pointerdown', e => { const G = game, m = $('bigmap').firstElementChild, r = m.getBoundingClientRect(), p = [e.clientX - r.x, e.clientY - r.y], L = plan.large; if (mode !== 'play' || !L.v) return; let b = null, bd = 34; for (const h of G.hide.list) { const q = L.spot(h.s, h.x ?? 0), d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; b = h; } } if (b) { G.pickHouse(b.id); plan.t = 0; } }); let spkT = 0;
 
 /* ---------- loop ---------- */
 const view = (s, c, o) => { c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); draw(s, c, o); }; let bt = 0;
