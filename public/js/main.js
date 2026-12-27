@@ -18,7 +18,7 @@ import { at, heading, seaTime, light, useWorld, route, chart, streets } from './
 import { MISSIONS } from './missions/index.js';
 import { startAudio, music, score, siren, drive, mute, audio, pauseAudio, fx, hum, rumble } from './audio.js';
 const $ = i => document.getElementById(i), body = document.body, net = new Net(), talk = new Talk(net), games = {}; let mode = 'load', game, film, fi = 0, ft = 0, paused = false, last = 0, hudT = 0, sayT = 0, popT = 0, line = new Map(), waiting = null;
-const go = m => { mode = m; body.dataset.mode = m; if (m !== 'play') document.exitPointerLock?.(); };
+const go = m => { mode = m; body.dataset.mode = m; if (m !== 'play') { document.exitPointerLock?.(); paused = false; for (const k of ['pause', 'sure', 'bigmap']) $(k).hidden = true; } };
 const text = (e, v) => { if (e.textContent !== v) e.textContent = v; };
 
 /* ---------- input ---------- */
