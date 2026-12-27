@@ -2,7 +2,8 @@
 // Plan in metres: u runs along the road from the door, w goes away from the road.
 import * as THREE from 'three';
 import { V3, clamp, damp, cv, tex, std } from './core.js';
-import { at, heading, streets, lay } from './world.js';
+import { at, heading, streets, lay, yards } from './world.js';
+import { own, OWN } from './homes.js';
 import { surface } from './surfaces.js';
 import { seg } from './station.js';
 import { vehicle } from './models.js';
@@ -10,8 +11,13 @@ const T = .15, W = 9, D = 15, H = 4.6, DOOR = [1.4, 7.6], AREA = [-30, 17];
 const LOOK = { mumbai: { wall: 0x7f8f8a, trim: 0x1f4a40, roof: 0x5d6664, sheet: 1 }, alps: { wall: 0x6b4a2e, trim: 0x3a2413, roof: 0x4a3a2c, sheet: 0 }, monaco: { wall: 0xd9b48a, trim: 0x2f5d57, roof: 0xa8563a, sheet: 0, inner: 0x7d6a52, k: .7 } };
 const ground = (s, x) => lay?.(s, x) ?? 0;
 export class Hideouts {
-  constructor(g, list, place) { this.g = g; this.list = list; this.ks = list.map(() => 0); this.sets = list.map(h => h.end ? null : this.build(h, LOOK[place])); this.lamp = new THREE.PointLight(0xffe3bd, 0, 18, 1.4); g.scene.add(this.lamp); }
-  get now() { return this.list.find(h => h.id === this.g.m.house); }
+  constructor(g, list, place) { this.g = g; this.n = list.length; this.look = LOOK[place]; this.list = [...list]; this.ks = list.map(() => 0); this.sets = list.map(h => h.end ? null : this.build(h, LOOK[place])); this.lamp = new THREE.PointLight(0xffe3bd, 0, 18, 1.4); g.scene.add(this.lamp); }
+  get now() { const id = this.g.m.house; return this.list.find(h => h.id === id) ?? (OWN.test(id) && this.add([id]), this.list.find(h => h.id === id)) ?? this.list[this.n - 1]; }
+  // garages on plots the players picked themselves
+  add(ids, fresh) {
+    if (fresh) { for (const q of this.sets.splice(this.n)) q?.g.removeFromParent(); this.list.length = this.ks.length = this.n; } for (const id of ids) { const h = !this.list.some(q => q.id === id) && own(id); if (h) { this.list.push(h); this.ks.push(0); this.sets.push(null); } }
+    const l = this.list.slice(this.n), W = this.g.world; yards?.(l); for (const i of streets?.()?.setPlots(l) ?? []) { const c = W.ch.get(i); if (c) W.drop(i, c); } this.list.forEach((h, i) => { if (h.own && !this.sets[i]) this.sets[i] = this.build(h, this.look); });
+  }
   near(s, x) { return this.list.find(h => !h.end && s > h.s + AREA[0] - 6 && s < h.s + AREA[1] + 6 && (x == null || Math.abs(x - h.x - 3) < 24)); }
   // is this road point inside the house?
   inside(h, s, x) { if (!h) return false; if (h.end) return s > h.s + 5 && Math.abs(x - (h.x ?? 0)) < 9; const u = s - h.s, w = x - h.x; return u > 2.2 && u < D && w > 0 && w < W; }

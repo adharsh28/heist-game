@@ -40,6 +40,7 @@ const SPECIAL = [[3, 1, 'mall', 'Sagar Mall'], [5, 2, 'temple', 'Shree Siddhi Ma
   [4, 5, 'park', 'Azad Garden'], [8, 4, 'hotel', 'Hotel Grand Bombay'], [12, 5, 'mall', 'Zaveri Plaza'], [15, 4, 'temple', 'Mumbadevi Mandir'], [19, 5, 'cinema', 'Metro Talkies'], [24, 4, 'hospital', 'JJ Road Hospital'], [29, 5, 'market', 'Chor Bazaar'], [46, 5, 'pitch', 'Mill Workers Ground'], [51, 4, 'mall', 'Phoenix Mill Mall'], [54, 5, 'hotel', 'Hotel Lower Parel'], [64, 4, 'school', 'Dr Ambedkar School'], [68, 5, 'carpark', 'Parel Car Park'], [74, 4, 'cinema', 'Bharat Multiplex'], [80, 5, 'hospital', 'Dadar Hospital'], [86, 4, 'market', 'Dadar Flower Market'], [92, 5, 'mall', 'Shivaji Park Mall'], [103, 5, 'park', 'Mahim Nature Garden'], [108, 4, 'temple', 'Hanuman Mandir'], [114, 5, 'mall', 'Leather Bazaar Mall'], [119, 4, 'school', 'Kala Killa School'], [124, 5, 'cinema', 'Link Road Cinema'], [136, 4, 'hotel', 'Hotel Bandra Palace']];
 // how high the streets lie, compared with the main road at the same place
 export const lay = (s, x) => { if (x < 25) return 0; const k = clamp((x - 31) / 16, 0, 1); return k ? k * (5 + 6 * smooth(route.m.linkEnd + 1900, route.m.linkEnd + 2560, s) - elev(s)) : 0; };
+export const yards = () => { }; // the ground is level here
 export const HALF = 7.05;
 let M;
 export function roadTex() {

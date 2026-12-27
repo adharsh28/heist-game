@@ -31,7 +31,7 @@ const flat = s => Math.max(1 - smooth(3500, 3720, s), box(8940, 9560, 90, s), sm
 // The villages reach up to x = 108, and the old mountain road runs along the slope above the lake at x = 88.
 const UPPER = 88, REACH = 108, rise = steps([[56, 0], [83, 2.4]]), inTown = s => [[1560, 3480], [9000, 9480], [14160, 15480]].some(([a, b]) => s >= a && s <= b);
 let UP; const upper = s => (UP ??= bench(route.len, s => .86 * natural(s, UPPER), s => inTown(s) || s > 15480 || s < 1560 ? rise(UPPER) : null))(s);
-const YARD = SAFES.train.filter(h => h.street); // the yard of a safe house is level
+const YARD0 = SAFES.train.filter(h => h.street); let YARD = YARD0; export const yards = l => { YARD = [...YARD0, ...l]; }; // the yard of a safe house is level
 export const lay = (s, x) => { for (const h of YARD) if (s > h.s - 31 && s < h.s + 17 && x > h.x - 4 && x < h.x + 10.4) x = Math.min(x, h.x); return height(s, x); };
 const height = (s, x) => x < 31 ? 0 : x > 72 && !inTown(s) && s < 15480 ? upper(s) : rise(x);
 let ST; export const streets = () => ST ??= new Streets({ len: route.len, at, scale, edge: 7.35, front: 14.5, hi: REACH, lim: 4.4, cw: 4.4, cp: 1.5, alley: 5, aves: [{ x: 0, hw: 7.2, pw: 7.2, name: 'Axenstrasse' }, { x: 50, hw: 4.2, pw: 5.8, park: 1, name: s => s < 4000 ? 'Dorfstrasse' : s < 10000 ? 'Bergstrasse' : 'Bahnhofstrasse' }, { x: UPPER, hw: 4, pw: 5.6, park: 1, name: s => inTown(s) ? s < 4000 ? 'Kirchgasse' : s < 10000 ? 'Oberdorf' : 'Schwyzerstrasse' : 'Alte Bergstrasse' }], names: i => ['Seegasse', 'Postgasse', 'Mühlegasse', 'Schulweg', 'Rosengasse', 'Bachweg', 'Gotthardgasse', 'Kapellweg'][i * 5 % 8],

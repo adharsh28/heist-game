@@ -76,7 +76,23 @@ export class Streets {
   rest(C, a, b, xa, xb, m, k, r) { if ((b - a) * m < 9) return; const g = this.alley, d = (xb - xa - g) / 2; if (d > 8) { this.row(C, a, b, xa, xa + d, m, k, -1, r); this.row(C, a, b, xb - d, xb, m, k, 1, r); C.alleys.push([a, b, xa + d, xb - d]); } else this.row(C, a, b, xa, xb, m, k, 1, r); }
   // a wall where the open ground of one stretch meets a stretch without any
   span(C) { return !C ? null : C.kind === 'city' ? [C.join ? this.edge : C.lo, this.end(C)] : [this.aves[this.last].x - this.lim, this.aves[this.last].x + this.lim]; }
-  ends() { for (let i = 0; i <= this.n; i++) { const A = this.C[i - 1], B = this.C[i], a = this.span(A), b = this.span(B), wall = (C, [x0, x1], o) => { if (!C) return; const cut = !o ? [[x0, x1]] : [[x0, Math.min(x1, o[0])], [Math.max(x0, o[1]), x1]]; for (const [p, q] of cut) if (q - p > .8) { const s = i * L, d = C === A ? -1 : 1; this.lot(C, { kind: 'stop', s0: Math.min(s, s + d * 1.2), s1: Math.max(s, s + d * 1.2), x0: p, x1: q, m: 1, h: 3.4 }); } }; if (a) wall(A, a, b); if (b) wall(B, b, a); } }
+  ends(only) { for (let i = 0; i <= this.n; i++) { if (only && !only.has(i) && !only.has(i - 1)) continue; const A = this.C[i - 1], B = this.C[i], a = this.span(A), b = this.span(B), wall = (C, [x0, x1], o) => { if (!C || only && !only.has(C.i)) return; const cut = !o ? [[x0, x1]] : [[x0, Math.min(x1, o[0])], [Math.max(x0, o[1]), x1]]; for (const [p, q] of cut) if (q - p > .8) { const s = i * L, d = C === A ? -1 : 1; this.lot(C, { kind: 'stop', s0: Math.min(s, s + d * 1.2), s1: Math.max(s, s + d * 1.2), x0: p, x1: q, m: 1, h: 3.4 }); } }; if (a) wall(A, a, b); if (b) wall(B, b, a); } }
+
+  /* ---------- a garage of the crew on any plot ---------- */
+  // Is there room beside street k at s? It needs 52 m of plain houses, level and straight, without a crossing or a special building.
+  plotOk(s, k) {
+    const A = this.aves[k], [a, b] = [s - 33, s + 19]; if (!A || k < 1 || a < 60 || b > this.len - 60) return false; const x = A.x + A.pw + .6, base = this.base0 ??= this.hold;
+    for (const e of [a, b]) { const C = this.chunkAt(e); if (!C || C.kind !== 'city' || !this.has(C, k) || C.rough && k < 2) return false; const xb = k === this.top(C) ? this.end(C) : this.aves[k + 1].x - this.aves[k + 1].pw; if (xb - x < 13 || this.special.some(q => q[0] === C.i && q[1] === k)) return false; if (this.passes(C, k) && C.c > a - 8 && C.c < b + 8) return false; }
+    if (base.some(h => b > h[0] - 2 && a < h[1] + 2 && x + 11 > h[2] && x - 4 < h[3])) return false; if ([a, s, b].some(q => { const m = this.scale(q, x + 4); return m < .84 || m > 1.2; })) return false; return this.lean(s, x + 4) < .3;
+  }
+  lean(s, x) { const p = (a, b) => { const q = this.at(a, b); return [q.x, q.z]; }, a = p(s - 2, x), b = p(s + 2, x), c = p(s, x + 3), e = p(s, x), u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - e[0], c[1] - e[1]]; return Math.abs(u[0] * v[0] + u[1] * v[1]) / Math.hypot(...u) / Math.hypot(...v); }
+  // every plot there is, for the map: [s, k, x]
+  get free() { return this.free_ ??= (() => { const o = []; for (let k = 1; k <= this.last; k++) for (let s = 96; s < this.len - 80; s += 12) if (this.plotOk(s, k)) o.push([s, k, this.aves[k].x + this.aves[k].pw + .6]); return o; })(); }
+  // clears the plots of these garages and builds the houses again where one was given up. Returns the stretches that changed.
+  setPlots(l) {
+    const base = this.base0 ??= this.hold, now = l.map(h => [h.s - 32, h.s + 18, h.x - 4, h.x + 11]), was = this.plots ?? [], key = h => h.join(), ch = new Set(); for (const h of [...now.filter(h => !was.some(q => key(q) === key(h))), ...was.filter(h => !now.some(q => key(q) === key(h)))]) for (let i = Math.floor((h[0] - 1) / L); i <= Math.floor((h[1] + 1) / L); i++) if (this.C[i]) ch.add(i); if (!ch.size) return [];
+    this.plots = now; this.hold = [...base, ...now]; for (const i of ch) { const C = this.C[i], names = C.lots.map(q => q.name); this.places = this.places.filter(p => !(names.includes(p.name) && Math.floor(p.s / L) === i)); Object.assign(C, { solid: [], lots: [], cars: [], ground: [], alleys: [], gates: undefined }); this.fill(C); } this.ends(ch); return [...ch];
+  }
 
   /* ---------- streets as a net of points ---------- */
   graph() {

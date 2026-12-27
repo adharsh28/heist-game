@@ -39,7 +39,7 @@ export const truck = {
   fresh: () => ({ over: 0 }),
   build(g) { g.C = new Truck(g); g.addVeh('e0', 'escort'); g.addVeh('e1', 'escort'); for (let i = 0; i < 4; i++) g.addNpc('g' + i, 'guard'); this.ramp(g); this.house(g); g.crowd = new Crowd(g, { walk: promenade }); },
   begin(g, cp, put) {
-    const V = id => g.vehs.get(id), esc = cp === 'escape', s0 = esc ? AGAIN[g.m.house] ?? ESCAPE : START, sp = esc ? 32 : 24; put('red', s0 + 14, 0, sp); put('graphite', s0, -3.6, sp); put('bluebike', s0 + 24, 3.6, sp); put('yellowbike', s0 + 8, 3.4, sp); put('fifth', s0 + 36, -.4, sp); g.seatCrew();
+    const V = id => g.vehs.get(id), esc = cp === 'escape', s0 = esc ? AGAIN[g.m.house] ?? (g.safe.own && g.safe.s < ESCAPE + 1400 ? Math.max(400, g.safe.s - 2600) : ESCAPE) : START, sp = esc ? 32 : 24; put('red', s0 + 14, 0, sp); put('graphite', s0, -3.6, sp); put('bluebike', s0 + 24, 3.6, sp); put('yellowbike', s0 + 8, 3.4, sp); put('fifth', s0 + 36, -.4, sp); g.seatCrew();
     if (esc) { put('truck', s0 - 60, 3.6, 0); V('truck').hp = 0; Object.assign(g.m, { doors: 1, hack: 1, pins: 3, case: { st: 'held', by: g.net.room.host, s: 0, x: 0 } }); } else { put('truck', 690, 3.6, 24); V('truck').seats[0] = 'ai'; }
     score(esc ? 'escape' : 'chase'); g.ui.say(esc ? 'arjun' : 'kabir', esc ? `We have the case. Take it to the ${g.safe.name}!` : 'There is the truck. No rules. Just get me that case.', 4);
   },

@@ -12,6 +12,7 @@ import { Host } from './host.js';
 import { Heli } from './heli.js';
 import { Q as PQ } from './settings.js';
 import { Station, PLACE } from './station.js';
+import { own } from './homes.js';
 import { Hideouts } from './hideout.js';
 import { wet, sail, drift, pose as poseBoat, swim, splash, ashore } from './water.js';
 import { Cell } from './law.js';
@@ -51,7 +52,7 @@ export class Game {
   // the host tells a newcomer how things stand
   snapshot() { const k = l => l.map(id => { const v = this.vehs.get(id); return v && [id, v.kind, v.colour]; }).filter(Boolean); return { m: this.m, cp: this.cpName, fleet: k(SLOTS).concat(this.M.sea ? k(MOORED) : []), owns: this.owns, rides: this.rides, used: this.used, sails: this.sails, usedB: this.usedB, stats: this.stats, t: this.t, picked: this.picked }; }
   sync(d) {
-    if (this.running) return; for (const [id, kind, colour] of d.fleet) if (this.vehs.has(id)) this.swapVeh(id, kind, colour); Object.assign(this, { owns: d.owns, rides: d.rides, used: d.used, sails: d.sails, usedB: d.usedB, picked: d.picked, stats: d.stats }); this.begin(d.cp, 1); Object.assign(this.m, d.m); for (const P of this.players.values()) if (!P.me) Object.assign(P, { hp: 0, mode: 'away' }); Object.assign(this.me, { mode: 'foot', veh: null, seat: 0, tl: null }); for (const v of this.vehs.values()) { v.seats = v.K.seats.map(() => null); if (v.id !== 'truck') v.on = 0; } this.joining = 1.2;
+    if (this.running) return; for (const [id, kind, colour] of d.fleet) if (this.vehs.has(id)) this.swapVeh(id, kind, colour); Object.assign(this, { owns: d.owns, rides: d.rides, used: d.used, sails: d.sails, usedB: d.usedB, picked: d.picked, stats: d.stats }); this.begin(d.cp, 1); Object.assign(this.m, d.m); this.hide.add([...this.m.known, this.m.house], 1); for (const P of this.players.values()) if (!P.me) Object.assign(P, { hp: 0, mode: 'away' }); Object.assign(this.me, { mode: 'foot', veh: null, seat: 0, tl: null }); for (const v of this.vehs.values()) { v.seats = v.K.seats.map(() => null); if (v.id !== 'truck') v.on = 0; } this.joining = 1.2;
   }
   // next to a friend: in a free seat, beside them on the train or the ship, or with a vehicle close by
   comeIn() { const m = this.alive().find(q => q !== this.me && !this.m.cap?.[q.id]); this.joining = 0; Object.assign(this.me, { hp: 100, down: 0 }); if (m?.tl && this.C.v.on) { this.me.p.visible = true; this.stand([m.tl[0], m.tl[1], m.tl[2]]); [this.me.s, this.me.x] = this.C.road(m.tl); } else if (m) this.respawn(100); else { this.me.hp = 0; this.me.mode = 'down'; this.me.down = 3; } this.ui.hud(this); }
@@ -61,7 +62,7 @@ export class Game {
 
   /* ---------- starting and restarting ---------- */
   begin(cp = this.M.first, quiet) {
-    this.cpName = cp; this.m = this.fresh(); this.running = true; this.over = false; this.t = 0; this.q = []; for (const v of this.vehs.values()) v.cd = v.rc = v.dep = v.hk = 0; this.world.reset(); this.cineT = 0; this.stats ??= { t: 0, top: 0 }; for (const v of this.vehs.values()) { v.on = 0; v.st = 0; v.fire = 0; v.seats = v.K.seats.map(() => null); v.hp = v.K.hp; v.psi = v.lat = v.vy = v.y = v.v = v.roll = 0; v.net = null; if (v.burnt) this.fixBurnt(v); } for (const n of this.npcs.values()) { n.on = 0; n.p.visible = false; } this.m.phase = cp;
+    this.cpName = cp; this.m = this.fresh(); this.hide.add([this.m.house], 1); this.running = true; this.over = false; this.t = 0; this.q = []; for (const v of this.vehs.values()) v.cd = v.rc = v.dep = v.hk = 0; this.world.reset(); this.cineT = 0; this.stats ??= { t: 0, top: 0 }; for (const v of this.vehs.values()) { v.on = 0; v.st = 0; v.fire = 0; v.seats = v.K.seats.map(() => null); v.hp = v.K.hp; v.psi = v.lat = v.vy = v.y = v.v = v.roll = 0; v.net = null; if (v.burnt) this.fixBurnt(v); } for (const n of this.npcs.values()) { n.on = 0; n.p.visible = false; } this.m.phase = cp;
     for (const P of this.players.values()) Object.assign(P, { hp: 100, down: 0, mode: 'foot', veh: null, seat: 0, tl: null, armed: 0, net: null, trapped: 0, v: 0, y: 0, h: 0, vy: 0, busy: 0, fly: null, kick: null, low: 0, cuffed: 0, cell: null }); this.crack = null; this.ui.menu(null);
     this.camK = null; this.cy = 0; this.cp = .1; this.M.begin(this, cp, (id, s, x, vel = 0) => Object.assign(this.vehs.get(id), { on: 1, s, x, v: vel })); if (!quiet || this.net.host) this.host.reset(cp); this.ammo = 12; this.ui.hud(this);
   }
@@ -178,7 +179,7 @@ export class Game {
   guardsOn(l, z, r) { return [...this.npcs.values()].filter(n => n.on && n.tr === l + 1 && !n.dead && n.id[0] === 'g' && Math.abs(n.lz - z) < r).length; }
   guardsNear(z, r) { return [...this.npcs.values()].filter(n => n.on && n.tr && !n.dead && n.id[0] === 'g' && Math.abs(n.lz - z) < r).length; }
   // Another safe house: from a list, or with a click on the large map (Tab)
-  pickHouse(id) { const m = this.m; if (m.case.st === 'vault') return this.ui.pop('First get the stone'); if (id) { const h = this.hide.list.find(q => q.id === id); if (!h) return; if (m.known.includes(id)) return this.ui.pop('The police watch that place'); if (id !== m.house) { this.toHost('house', { id }); this.ui.pop(h.name); } return; } const l = this.hide.near3(this.me).slice(0, 4); if (l.length) this.ui.menu('Where do we hide now?', l.map(h => [`${h.name} (${this.dist(this.way(h).d)})`, () => this.pickHouse(h.id), 'house'])); this.later(22, () => { if (this.ui.items?.[0]?.[2] === 'house') this.ui.menu(null); }); }
+  pickHouse(id) { const m = this.m; if (m.case.st === 'vault') return this.ui.pop('First get the stone'); if (id) { const h = this.hide.list.find(q => q.id === id) ?? own(id); if (!h) return; if (h.own && !this.hide.list.includes(h) && [...this.players.values()].some(P => P.hp > 0 && Math.hypot(P.s - h.s, P.x - h.x) < 75)) return this.ui.pop('Too close. Pick a place a little further away'); if (m.known.includes(id)) return this.ui.pop('The police watch that place'); if (id !== m.house) { this.toHost('house', { id }); this.ui.menu(null); this.ui.pop(h.name); } return; } const l = this.hide.near3(this.me).slice(0, 4); if (l.length) this.ui.menu('Where do we hide now?', l.map(h => [`${h.name} (${this.dist(this.way(h).d)})`, () => this.pickHouse(h.id), 'house'])); this.later(22, () => { if (this.ui.items?.[0]?.[2] === 'house') this.ui.menu(null); }); }
   dist(d) { return d > 950 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m'; }
   // the way through the streets to a safe house: { l: [[s, x], ...], d: metres }
   way(h) { const P = this.me, S = streets?.(), x = (h.x ?? 0) + (h.end ? 0 : h.street ? -5 : -2), s = h.end ? h.s : h.s - 4; if (!S) return { l: [[P.s, P.x], [s, x]], d: Math.hypot(h.s - P.s, x - P.x) }; return { l: [[P.s, P.x], ...S.path(P.s, P.x, s, x)], d: S.far(P.s, P.x, s, x) }; }

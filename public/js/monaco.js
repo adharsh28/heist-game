@@ -28,7 +28,7 @@ const flat = s => Math.max(1 - smooth(4650, 4735, s), ...TOWNS.map(([a, b]) => b
 // The towns climb up to x = 113, and the Moyenne Corniche runs along the slope above the coast road at x = 92.
 const UPPER = 92, REACH = 113, rise = steps([[31, 0], [42.4, 1.7], [53.6, 1.7], [86, 6], [98, 6]]), PLACES = [[5880, 7560], [8880, 9480], [12480, 14400], [14880, 16920]], inTown = s => PLACES.some(([a, b]) => s >= a && s <= b);
 let UP; const upper = s => (UP ??= bench(route.len, s => .86 * natural(s, UPPER), s => inTown(s) || s > 16920 || s < 5880 ? rise(UPPER) : null, .075))(s);
-const YARD = SAFES.ship.filter(h => h.street); // the yard of a safe house is level
+const YARD0 = SAFES.ship.filter(h => h.street); let YARD = YARD0; export const yards = l => { YARD = [...YARD0, ...l]; }; // the yard of a safe house is level
 export const lay = (s, x) => { for (const h of YARD) if (s > h.s - 31 && s < h.s + 17 && x > h.x - 4 && x < h.x + 10.4) x = Math.min(x, h.x); return height(s, x); };
 const height = (s, x) => x < 31 || s < 5760 ? 0 : x > 74 && !inTown(s) ? upper(s) : rise(x);
 let ST; export const streets = () => ST ??= (() => { const tight = i => [0, 60, 119].some(d => [40, 58, 76].some(x => { const s = i * L + d, a = at(s - 2, x), b = at(s + 2, x), c = at(s, x + 3), e = at(s, x), u = [b.x - a.x, b.z - a.z], v = [c.x - e.x, c.z - e.z]; return scale(s, x) < .5 || Math.abs(u[0] * v[0] + u[1] * v[1]) / Math.hypot(...u) / Math.hypot(...v) > .5; }));

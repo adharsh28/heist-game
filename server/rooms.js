@@ -5,6 +5,7 @@ export const TRICKS = ['hack', 'roof', 'guns', 'ram', 'jump', 'guest', 'staff', 
 export const RIDES = { coupe: 2, bike: 2, hatch: 4, suv: 4, van: 4, pickup: 4, cargo: 2, rickshaw: 3 }, BOATS = ['speedboat', 'jetski'], PAINTS = 8; // vehicles in the garage and how many they carry
 export const HOUSES = { truck: ['haji', 'worli', 'khetwadi', 'tardeo', 'mahim', 'khar'], train: ['sisikon', 'brunnen', 'smithy', 'mill', 'lift'], ship: ['capdail', 'beaulieu', 'eze', 'cellar', 'villefranche'] };
 export const MAX_PLAYERS = 5;
+const OWN = /^own-\d{1,5}-\d$/; // a plot in the streets that somebody picked on the map
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', ALL_HOUSES = Object.values(HOUSES).flat();
 const clean = (t, n) => (typeof t === 'string' ? t : '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n);
 const cleanName = n => clean(n, 16) || 'Player';
@@ -36,8 +37,8 @@ export class Rooms {
   riders(room, p) { return [...room.players.values()].filter(q => q.with === p.id); }
   settle(room) { for (const p of room.players.values()) { if (!p.with) continue; const q = room.players.get(p.with); if (!q || q.with || this.riders(room, q).indexOf(p) >= RIDES[q.ride] - 1) p.with = null; } }
   // Everybody votes for a safe house. The most votes win; the host decides a tie.
-  vote(room, pid, house) { const p = room.players.get(pid); if (!p || room.started || !HOUSES[room.mission].includes(house)) return false; p.vote = house; return true; }
-  safe(room) { const n = {}; for (const p of room.players.values()) if (p.vote) n[p.vote] = (n[p.vote] || 0) + 1; const top = Math.max(0, ...Object.values(n)), l = HOUSES[room.mission].filter(h => n[h] === top && top); if (!l.length) return room.auto; const h = room.players.get(room.host)?.vote; return l.includes(h) ? h : l[0]; }
+  vote(room, pid, house) { const p = room.players.get(pid); if (!p || room.started || !HOUSES[room.mission].includes(house) && !(typeof house === 'string' && OWN.test(house))) return false; p.vote = house; return true; }
+  safe(room) { const n = {}; for (const p of room.players.values()) if (p.vote) n[p.vote] = (n[p.vote] || 0) + 1; const top = Math.max(0, ...Object.values(n)), l = [...HOUSES[room.mission], ...Object.keys(n).filter(h => OWN.test(h))].filter(h => n[h] === top && top); if (!l.length) return room.auto; const h = room.players.get(room.host)?.vote; return l.includes(h) ? h : l[0]; }
   // The host chooses the mission and brings their saved progress: how strong the police are and what they have learned.
   setup(room, pid, d) {
     if (pid !== room.host || room.started || !d || typeof d !== 'object') return false;
