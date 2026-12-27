@@ -58,9 +58,13 @@ export const SAFES = {
     { id: 'khar', name: 'Khar boat works', s: 17420, end: 1, text: 'A boat builder at the far end, behind the broken bridge.', plus: 'No police car can make the jump', minus: 'A 120 km/h jump, or the long way through Mahim' }],
   train: [{ id: 'sisikon', name: 'Barn in Sisikon', s: 9434, x: 9.4, y: .12, text: 'A hay barn, 250 metres from the police station.', plus: 'Right beside the track', minus: 'The nearest officers can almost hear you' },
     { id: 'brunnen', name: 'Boathouse in Brunnen', s: 15250, x: 9.4, y: .12, text: 'A winter store for rowing boats behind the village.', plus: 'You skip the avalanche slope', minus: 'Every car from Brunnen will be looking for you' },
+    { id: 'smithy', name: 'Old smithy in Flüelen', s: 1900, x: 56.3, y: .12, street: 1, text: 'A blacksmith’s shop on the Dorfstrasse, two streets behind the lake.', plus: 'Nobody expects you to turn back', minus: 'Far away once the train is moving' },
+    { id: 'mill', name: 'Brunnen saw mill', s: 14590, x: 56.3, y: .12, street: 1, text: 'A saw mill on the Bahnhofstrasse in Brunnen.', plus: 'You can come down from the old mountain road', minus: 'One street from the police station' },
     { id: 'lift', name: 'Old ski lift', s: 17840, end: 1, text: 'A closed timber hall at the end of the valley road.', plus: 'The avalanche can bury the road behind you', minus: 'The longest way, and the slope is loose' }],
   ship: [{ id: 'capdail', name: 'Garage in Cap d’Ail', s: 7000, x: 9.6, y: .12, text: 'A private garage above the sea, one tunnel out of Monaco.', plus: 'Two minutes from the harbour', minus: 'Rane expects you to stay close' },
     { id: 'beaulieu', name: 'Villa in Beaulieu', s: 14260, x: 9.6, y: .12, text: 'An empty holiday villa with a double garage.', plus: 'Quiet street, high walls', minus: 'Ten kilometres of cliff road' },
+    { id: 'eze', name: 'Olive press in Èze', s: 9090, x: 54.1, y: .12, street: 1, text: 'An old press house in the Rue des Oliviers.', plus: 'The Moyenne Corniche passes right above it', minus: 'A small town with few places to hide' },
+    { id: 'cellar', name: 'Beaulieu wine cellar', s: 13060, x: 54.1, y: .12, street: 1, text: 'A wine merchant’s store on the Boulevard Marinoni.', plus: 'Shops, lanes and a car park close by', minus: 'You cross the whole cliff road first' },
     { id: 'villefranche', name: 'Fishing boathouse', s: 17190, end: 1, text: 'Pierre’s boathouse on the old quay of Villefranche.', plus: 'Pierre drops his nets across the road behind you', minus: 'The whole Basse Corniche, with a helicopter above' }],
 };
 export const TRUCK = { back: -4.6, front: 3.9, floor: 1.2, roof: 4.02, nose: 6.6, vaultZ: 3.4 };

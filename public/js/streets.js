@@ -9,6 +9,10 @@ const dice = q => { let s = q >>> 0 || 1; return () => { s = s + 0x6D2B79F5 | 0;
 const seg = (b, x0, y0, x1, y1) => { let t0 = 0, t1 = 1; const dx = x1 - x0, dy = y1 - y0; for (const [p, q] of [[-dx, x0 - b[0]], [dx, b[1] - x0], [-dy, y0 - b[2]], [dy, b[3] - y0]]) { if (Math.abs(p) < 1e-9) { if (q < 0) return 2; } else { const r = q / p; if (p < 0) { if (r > t1) return 2; if (r > t0) t0 = r; } else { if (r < t0) return 2; if (r < t1) t1 = r; } } } return t0; };
 export const WALL = 1, LOW = 2, CARS = 3; // what a box stops: everything and the view, everybody, only vehicles
 
+// The height of a road along a hillside: as high as the hill (nat), but never steeper than `steep`, and at town level where town(s) gives one.
+export function bench(len, nat, town, steep = .08) { const n = Math.ceil(len / 10) + 1, y = Array.from({ length: n }, (_, i) => { const t = town(i * 10); if (t != null) return t; let a = 0; for (let k = -8; k <= 8; k++) a += nat(cl((i + k * 1.5) * 10, 0, len)); return a / 17; }); for (let i = 1; i < n; i++) y[i] = Math.min(y[i], y[i - 1] + steep * 10); for (let i = n - 2; i >= 0; i--) y[i] = Math.min(y[i], y[i + 1] + steep * 10); for (let r = 0; r < 6; r++) for (let i = 1; i < n - 1; i++) if (town(i * 10) == null) y[i] = (y[i - 1] + 2 * y[i] + y[i + 1]) / 4; return s => { const f = cl(s / 10, 0, n - 1.001), i = Math.floor(f); return y[i] + (y[i + 1] - y[i]) * (f - i); }; }
+// a height that changes in straight pieces: [[x, y], ...]
+export const steps = l => x => { if (x <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (x < l[i][0]) { const [a, p] = l[i - 1], [b, q] = l[i]; return p + (q - p) * (x - a) / (b - a); } return l.at(-1)[1]; };
 export class Streets {
   // o: { len, at, scale, aves: [{ x, hw, pw, name }], front, edge, hi, cw, cp, chunk(i), hold, special, style(q), names(i), alley }
   // aves[0] is the main road. hw: half the width of the roadway, pw: the same with its pavements.
@@ -24,9 +28,11 @@ export class Streets {
   /* ---------- where the cross streets are ---------- */
   cross(C) {
     const { i, s0 } = C, top = this.last, sp = this.special.find(q => q[0] === i); if (C.kind === 'road') return; if (C.kind === 'lane') { C.c = s0 + 60; C.a = 0; C.b = top; return; }
-    if (C.rough && C.first < 2) return; const free = c => !this.held(c - 9, c + 9, C.join ? this.edge : C.lo, this.hi), l = sp ? [28, 92, 24, 96] : [36 + Math.round(H(i, 1) * 12) * 4, 60, 40, 80, 28, 92, 20, 100]; const c = l.map(q => s0 + q).find(free); if (c == null) return; C.c = c; C.a = C.join ? 0 : C.first; C.b = top;
+    const free = c => !(C.rough && C.first < 2 && this.skew(c) > .7) && !this.held(c - 9, c + 9, C.join ? this.edge : C.lo, this.hi), l = sp ? [28, 92, 24, 96] : [36 + Math.round(H(i, 1) * 12) * 4, 60, 40, 80, 28, 92, 20, 100]; const c = l.map(q => s0 + q).find(free); if (c == null) return; C.c = c; C.a = C.join ? 0 : C.first; C.b = top;
     if (!sp && H(i, 2) < .22 && top > C.first) C.b = top - 1; else if (!sp && C.join && H(i, 3) < .14 && !(this.C[i - 1]?.a > 0)) C.a = C.first; if (this.must?.includes(i)) { C.a = C.join ? 0 : C.first; C.b = top; }
   }
+  // how far the streets lean over where the main road bends sharply (0: square, 1: folded)
+  skew(s) { let k = 0; for (const x of [32, 42, 52, 64, 78, 90]) { const p = (a, b) => { const q = this.at(a, b); return [q.x, q.z]; }, a = p(s - 2, x), b = p(s + 2, x), c = p(s, x + 3), e = p(s, x), u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - e[0], c[1] - e[1]]; k = Math.max(k, Math.abs(u[0] * v[0] + u[1] * v[1]) / Math.hypot(...u) / Math.hypot(...v), this.scale(s, x) < .4 ? 1 : 0); } return k; }
   passes(C, k) { return C.c != null && C.a <= k && C.b >= k + 1; }
   m(s, x) { return this.scale(s, x); }
 
@@ -106,6 +112,6 @@ export class Streets {
   mouth(s, e = 0) { const C = this.chunkAt(s); return !!C && C.c != null && C.a === 0 && Math.abs(s - C.c) < this.cw + 1.6 + e; }
   limit(s, x) { const C = this.chunkAt(s); if (!C) return null; const a = this.aves[this.last]; if (C.kind === 'city') return C.join ? [null, this.hi] : x < (this.edge + C.lo) / 2 ? null : [C.lo + .2, this.hi]; if (C.kind === 'lane' && Math.abs(s - C.c) < this.cw + 9) return [null, a.x + this.lim]; return x < this.edge + 12 ? null : [a.x - this.lim, a.x + this.lim]; }
   // the name of the street somebody is on
-  name(s, x) { const o = this.near(s, x, false); if (!o || o.d > 14) return ''; return o.k >= 0 ? this.title(o.k, s) : this.names(Math.floor(o.s / L)); }
+  name(s, x) { if (x < this.edge && s > 0) return this.water && s < this.water ? '' : this.title(0, s); const o = this.near(s, x, false); if (!o || o.d > 14) return ''; return o.k >= 0 ? this.title(o.k, s) : this.names(Math.floor(o.s / L)); }
   title(k, s) { const n = this.aves[k].name; return typeof n === 'function' ? n(s) : n; }
 }
