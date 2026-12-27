@@ -63,7 +63,7 @@ export const SAFES = {
     { id: 'lift', name: 'Old ski lift', s: 17840, end: 1, text: 'A closed timber hall at the end of the valley road.', plus: 'The avalanche can bury the road behind you', minus: 'The longest way, and the slope is loose' }],
   ship: [{ id: 'capdail', name: 'Garage in Cap d’Ail', s: 7000, x: 9.6, y: .12, text: 'A private garage above the sea, one tunnel out of Monaco.', plus: 'Two minutes from the harbour', minus: 'Rane expects you to stay close' },
     { id: 'beaulieu', name: 'Villa in Beaulieu', s: 14260, x: 9.6, y: .12, text: 'An empty holiday villa with a double garage.', plus: 'Quiet street, high walls', minus: 'Ten kilometres of cliff road' },
-    { id: 'eze', name: 'Olive press in Èze', s: 9090, x: 54.1, y: .12, street: 1, text: 'An old press house in the Rue des Oliviers.', plus: 'The Moyenne Corniche passes right above it', minus: 'A small town with few places to hide' },
+    { id: 'eze', name: 'Olive press in Èze', s: 9288, x: 54.1, y: .12, street: 1, text: 'An old press house in the Rue des Oliviers.', plus: 'The Moyenne Corniche passes right above it', minus: 'A small town with few places to hide' },
     { id: 'cellar', name: 'Beaulieu wine cellar', s: 13060, x: 54.1, y: .12, street: 1, text: 'A wine merchant’s store on the Boulevard Marinoni.', plus: 'Shops, lanes and a car park close by', minus: 'You cross the whole cliff road first' },
     { id: 'villefranche', name: 'Fishing boathouse', s: 17190, end: 1, text: 'Pierre’s boathouse on the old quay of Villefranche.', plus: 'Pierre drops his nets across the road behind you', minus: 'The whole Basse Corniche, with a helicopter above' }],
 };
