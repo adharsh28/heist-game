@@ -15,6 +15,7 @@ The other textures (concrete, plaster, snow, gravel, noise) are made by `tools/t
 
 All faces are original. They were made by mixing MakeHuman shape controls and are not based on any real person.
 The Worli part of the road, between 18.985 N and 19.013 N, is approximated.
+The avenues and cross streets beside the main roads carry real street names, but their layout, the houses and the shops are original and do not follow the survey map.
 In the Swiss mission the railway runs beside the road, closer than in real life, and the tunnels, villages and mountains are original. The road itself follows the real Axenstrasse from Altdorf to Seewen.
 In the Monaco mission the road follows the real Basse Corniche from Port Hercule. The coastline is drawn by hand, tight bends are a little wider, the last ones into Villefranche are replaced by a straight road, and the harbour, the city, the hills and the villages are original. The ship Solenne, her owner and her guests are invented.
 
