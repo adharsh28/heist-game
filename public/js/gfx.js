@@ -2,7 +2,8 @@
 // light in the air, glow, sun rays, focus, speed blur and film colour.
 import * as THREE from 'three';
 import { renderer, canvas, V3 } from './core.js';
-import { Q, onQuality, saved, stepDown } from './settings.js';
+import { Q, onQuality, saved, store, fit, sizeOf, level, stepDown, stepUp } from './settings.js';
+import { Pace } from './pace.js';
 const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
 const flat = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(tri); quad.frustumCulled = false; flat.add(quad);
 const pass = (m, rt) => { quad.material = m; renderer.setRenderTarget(rt); renderer.render(flat, eye); };
@@ -70,13 +71,19 @@ let mOut = FS(compCode), main, half, aoA, aoB, rayA, rayB, volA, volB, glassT, m
 export const mirror = { u: { mT: { value: null }, mM: { value: new THREE.Matrix4() }, mY: { value: new THREE.Vector2(0, 0) }, mW: { value: 0 } } };
 export const ssr = { tS: U.tS, on: { value: 0 }, sP: { value: new THREE.Matrix4() } }; // shared with the road material
 // The level names a resolution: 540 lines on Low, 720 on Medium and so on. The browser stretches the picture to the screen.
-let dyn = 1; export const size = () => { const d = Math.min(devicePixelRatio || 1, 2); return Math.max(.2, (Q.lines ? Math.min(d, Q.lines / Math.min(innerWidth, innerHeight)) : d) * dyn); }, drawn = () => [canvas.width, canvas.height];
+// In Automatic it may be sharper than that, up to TOP lines or the screen's own resolution, as long as the game stays fast (see pace.js).
+const TOP = { low: 900, medium: 1080, high: 1440, real: 2160 }, pace = new Pace(), free = () => saved.level === 'auto' && saved.set.lines == null; let shape = 0, playing = false;
+// How many of its own pixels the page draws per point: d on this screen at most. Very wide windows get fewer lines, so that they cost no more than others.
+const base = () => { const d = Math.min(devicePixelRatio || 1, 2), a = innerWidth / innerHeight, wide = free() ? Math.min(1, Math.sqrt(16 / 9 / Math.max(a, 1 / a))) : 1; return [d, Q.lines ? Math.min(d, Q.lines * wide / Math.min(innerWidth, innerHeight)) : d]; };
+const cap = () => { if (!free() || !Q.lines) return 1; const [d, b] = base(); return Math.max(1, Math.min(d / b, TOP[level()] / Q.lines)); }, begin = () => pace.start(saved.smooth && saved.level === 'auto' ? Math.min(cap(), Math.max(.6, fit().k || 1)) : 1);
+export const size = () => Math.max(.2, base()[1] * pace.k), drawn = () => [canvas.width, canvas.height];
 export function resize() {
+  if (sizeOf() !== shape) { shape = sizeOf(); begin(); }
   const r = size(); renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight, false); W = canvas.width; H = canvas.height; valid = false; for (const t of [main, half, aoA, aoB, rayA, rayB, volA, volB, glassT, ...mips]) { t?.depthTexture?.dispose(); t?.dispose(); } main = half = aoA = aoB = rayA = rayB = volA = volB = glassT = null; mips = []; mirror.u.mY.value.y = 0; if (!Q.post) return;
   if (Q.mirror) { const k = Q.mirror > 1 ? 1.35 : 2; glassT = RT(W / k, H / k, { depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); mirror.u.mT.value = glassT.texture; } if (Q.vol > 1) { const k = Q.vol > 2 ? 2 : 3; volA = RT(W / k, H / k); volB = RT(W / k, H / k); }
   main = RT(W, H, { depthBuffer: true, samples: Q.msaa, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) }); half = RT(W / 2, H / 2); if (Q.ao) { const k = Q.ao > 1 ? 1.35 : 2; aoA = RT(W / k, H / k, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); aoB = RT(W / k, H / k, { type: THREE.UnsignedByteType }); } if (Q.bloom) for (let i = 0, w = W / 4, h = H / 4; i < 6 && h > 6; i++, w /= 2, h /= 2) mips.push(RT(w, h)); if (Q.film) { rayA = RT(W / 4, H / 4); rayB = RT(W / 4, H / 4); }
 }
-onQuality(() => { dyn = 1; mAO.dispose(); mAO = FS(aoCode, { N: Q.ao > 1 ? 18 : 10 }); mOut.dispose(); const d = {}; if (Q.ao) d.AO = 1; if (Q.bloom) d.BLOOM = 1; if (Q.film) d.FILM = 1; if (Q.mblur) d.BLUR = 1; if (Q.vol > 1) d.VOL = 1; U.gr.value = Q.grade ? 1 : 0; for (const m of [mVol, mVolL]) m.dispose(); const vn = Q.vol > 2 ? 22 : 12; mVol = FS(volCode, { N: vn, SUN: 1 }); mVolL = FS(volCode, { N: vn }); renderer.toneMapping = Q.grade ? THREE.CustomToneMapping : THREE.ACESFilmicToneMapping; mOut = FS(compCode, d); if (canvas) resize(); });
+onQuality(() => { begin(); mAO.dispose(); mAO = FS(aoCode, { N: Q.ao > 1 ? 18 : 10 }); mOut.dispose(); const d = {}; if (Q.ao) d.AO = 1; if (Q.bloom) d.BLOOM = 1; if (Q.film) d.FILM = 1; if (Q.mblur) d.BLUR = 1; if (Q.vol > 1) d.VOL = 1; U.gr.value = Q.grade ? 1 : 0; for (const m of [mVol, mVolL]) m.dispose(); const vn = Q.vol > 2 ? 22 : 12; mVol = FS(volCode, { N: vn, SUN: 1 }); mVolL = FS(volCode, { N: vn }); renderer.toneMapping = Q.grade ? THREE.CustomToneMapping : THREE.ACESFilmicToneMapping; mOut = FS(compCode, d); if (canvas) resize(); });
 // Seen from the mirror camera nothing below the ground may hide the street, so its near plane is laid onto the ground.
 const mc = new THREE.PerspectiveCamera(), pl = new THREE.Plane(), cp4 = new THREE.Vector4(), q4 = new THREE.Vector4(), tg = V3(), bias = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
 function reflect(scene, cam) {
@@ -107,11 +114,11 @@ export function draw(scene, cam, { sun = null, dof = null, blur = 0, dt = .016 }
 }
 const sm = new THREE.Matrix4(); export const cut = () => { valid = false; lastCam = null; }; // call when the camera jumps
 
-// Keeps the game smooth on every level: first it lowers the resolution, then (in Automatic only) the level.
-let acc = 0, n = 0, slow = 0, good = 0, wait = 4; export const stats = { ms: 16, shown: 0 };
-export function tune(dt) {
-  stats.ms += (dt * 1000 - stats.ms) * .06; acc += dt; if (++n < 36) return; const ms = acc / n * 1000; acc = n = 0; if (!saved.smooth) { if (dyn !== 1) { dyn = 1; resize(); } return; }
-  if (ms > 25 && dyn > .6) { dyn = Math.max(.6, dyn * (ms > 40 ? .75 : .86)); resize(); slow = 0; if (good < 0) wait = Math.min(40, wait * 2); good = 0; } else if (ms > 32 && ++slow > 3) { slow = 0; if (stepDown()) dyn = 1; } else if (ms < 18 && dyn < 1 && ++good > wait) { dyn = Math.min(1, dyn * 1.1); good = -3; resize(); }
+// Keeps the game fast on every screen: first the resolution goes up or down, then (in Automatic only) the level.
+export const stats = { ms: 16, shown: 0 };
+export function tune(dt, busy = 0, play = false) {
+  stats.ms += (dt * 1000 - stats.ms) * .06; if (!saved.smooth) { if (pace.k !== 1) { pace.start(1); resize(); } return; } if (play !== playing) { playing = play; if (play) { const k = pace.k; begin(); if (pace.k !== k) resize(); } }
+  const r = pace.frame(dt * 1000, busy, { auto: saved.level === 'auto', cap: cap(), play, lowest: level() === 'low' }); if (r === 'down') stepDown(); else if (r === 'up') stepUp(); else if (r) { resize(); if (play && saved.level === 'auto') { fit().k = +r.toFixed(3); store(); } }
 }
 // Builds the programs for everything in a scene ahead of time. Otherwise the game would halt the first time a new thing appears.
 export async function prepare(scene, cam) {
