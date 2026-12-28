@@ -20,6 +20,7 @@ export function makeRoad(elev) {
   const yaw = (s, x = 0) => { const h = heading(s); if (Math.abs(x) < 24) return h; at(s - 2, x, 0, A); at(s + 2, x, 0, B); let d = Math.atan2(B.x - A.x, B.z - A.z) - h; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; return h + d; };
   return { route, set, heading: yaw, curv, at, scale, wide: at, points: () => R.P, pitch: s => -Math.atan((elev(s + 3) - elev(s - 3)) / 6) };
 }
+const SH = { on: true };
 export class Chunks {
   constructor(scene, rd) { this.scene = scene; this.rd = rd; this.ch = new Map(); this.o = V3(); let was = Q.lite; onQuality(q => { if (was !== q.lite) { was = q.lite; this.reset(); } }); } // Low builds simpler pieces
   inGap() { return false; }
@@ -30,6 +31,8 @@ export class Chunks {
   drop(i, g) { this.scene.remove(g); g.traverse(o => { if (o.userData.own) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.ch.delete(i); }
   reset() { for (const [i, g] of this.ch) this.drop(i, g); this.warm = false; }
   strip(s0, cols, rows, ds, uvf, y, at = this.rd.at) { const p = [], uv = [], ixs = [], v = V3(), o = this.o, n = cols.length; for (let i = 0; i <= rows; i++) { const s = s0 + i * ds; for (let j = 0; j < n; j++) { const x = typeof cols[j] === 'function' ? cols[j](s) : cols[j]; at(s, x, y(s, x, j), v).sub(o); p.push(v.x, v.y, v.z); uv.push(...uvf(s, x, j)); } } for (let i = 0; i < rows; i++) { if (this.inGap(s0 + (i + .5) * ds)) continue; for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + n; ixs.push(a, a + 1, b, a + 1, b + 1, b); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ixs); g.computeVertexNormals(); return g; }
+  // the cone of light in the air below a lamp; list: places of the lamps
+  shafts(g, list, c = 0xffc78a, h = 5) { if (!list.length) return; const M = SH.m ??= {}, m = M[c] ??= new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .055, vertexColors: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); if (!SH.g) { const q = SH.g = new THREE.CylinderGeometry(.16, 2.5, 1, 14, 1, true).translate(0, -.5, 0), P = q.attributes.position, a = []; for (let i = 0; i < P.count; i++) { const k = P.getY(i) > -.5 ? 1 : 0; a.push(k, k, k); } q.setAttribute('color', new THREE.Float32BufferAttribute(a, 3)); onQuality(q => { SH.on = q.vol > 0; for (const k in M) M[k].visible = SH.on; }); } m.visible = SH.on; const o = this.inst(g, SH.g, m, list.map(p => ({ p, s: [1, h, 1] })), false); o.receiveShadow = false; o.renderOrder = 3; this.small(o); }
   small(o) { if (o) o.userData.small = 1; } // details that are left out in the distance
   inst(parent, g, m, list, cast = true) { if (!list.length) return; const im = new THREE.InstancedMesh(g, m, list.length), o = new THREE.Object3D(); list.forEach((q, i) => { o.position.copy(q.p).sub(this.o); o.rotation.order = q.k ?? 'XYZ'; o.rotation.set(q.rx || 0, q.r || 0, q.rz || 0); o.scale.set(...(q.s || [1, 1, 1])); o.updateMatrix(); im.setMatrixAt(i, o.matrix); if (q.c) im.setColorAt(i, q.c); }); im.castShadow = cast; im.receiveShadow = true; im.computeBoundingSphere(); parent.add(im); return im; }
 }

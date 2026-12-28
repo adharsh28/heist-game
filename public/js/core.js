@@ -33,6 +33,8 @@ THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begi
   #endif
   directLight.color *= sf; }`).replace('DirectionalLight directionalLight;', 'DirectionalLight directionalLight; float pairK = 1.;');
 
+// On Low the picture goes straight to the screen, so the film colours are part of the tone curve there.
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', 'vec3 CustomToneMapping( vec3 color ) { vec3 c = ACESFilmicToneMapping( color ); float l = dot( c, vec3( .3, .59, .11 ) ); c = max( vec3( 0. ), mix( vec3( l ), c, 1.06 ) ); c = mix( c, c * c * ( 3. - 2. * c ), .24 ); return clamp( c * mix( vec3( .93, 1., 1.09 ), vec3( 1.04, 1., .95 ), smoothstep( .0, .5, l ) ), 0., 1. ); }');
 export const cv = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
 export const tex = (c, o = {}) => { const t = new THREE.CanvasTexture(c); t.colorSpace = o.data ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = Q.lite ? 2 : o.aniso ?? 8; if (o.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...o.repeat); } return t; };
 export const grain = (g, w, h, amt, seed = 1) => { const d = g.getImageData(0, 0, w, h), r = rng(seed); for (let i = 0; i < d.data.length; i += 4) { const n = (r() - .5) * amt; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } g.putImageData(d, 0, 0); };
@@ -87,7 +89,7 @@ export function sunPair(scene, { color = 0xffe9c9, power = 3.5, shadow = 46, far
   // Low has no light from the sky picture. One soft light from above and below takes its place.
   const h = l.hemi = new THREE.HemisphereLight(hemi[0], hemi[1], hemi[2]); h.full = hemi[2]; scene.add(h);
   const map = (q, n) => { if (q.shadow.mapSize.x !== n) { q.shadow.mapSize.set(n, n); q.shadow.map?.dispose(); q.shadow.map = null; } };
-  l.off = onQuality(q => { h.intensity = q.lite ? h.full : 0; /* the better levels only use it for rooms with lamps */ if (sky) scene.environment = q.lite ? null : sky().env; if (fog && scene.fog) scene.fog.density = fog[q.lite ? 1 : 0]; l.castShadow = q.shadows > 0; map(l, [512, 1024, 2048, 4096][q.shadows]); const on = !!w && q.shadows > 1; if (w) { w.visible = w.castShadow = on; map(w, q.shadows > 2 ? 4096 : 2048); w.shadow.needsUpdate = true; w.shadow.intensity = 4; } l.shadow.intensity = on ? 3 : 1; });
+  l.off = onQuality(q => { h.intensity = q.lite || !q.sky ? h.full : 0; /* the better levels only use it for rooms with lamps */ if (sky) { scene.environment = q.lite || !q.sky ? null : sky().env; scene.background = q.sky || !scene.fog ? sky().bg : scene.fog.color; } if (fog && scene.fog) scene.fog.density = fog[q.lite ? 1 : 0]; l.castShadow = q.shadows > 0; map(l, [512, 1024, 2048, 4096][q.shadows]); const on = !!w && q.shadows > 1; if (w) { w.visible = w.castShadow = on; map(w, q.shadows > 2 ? 4096 : 2048); w.shadow.needsUpdate = true; w.shadow.intensity = 4; } l.shadow.intensity = on ? 3 : 1; });
   const put = (q, r, d, p) => { const g = r * 2 / q.shadow.mapSize.x * 4; q.target.position.set(Math.round(p.x / g) * g, p.y, Math.round(p.z / g) * g); q.position.copy(q.target.position).addScaledVector(dir, d); };
   l.follow = p => { put(l, shadow, 130, p); if (w?.visible) { w.intensity = l.intensity; if (k++ % 4 === 0) { put(w, far, 330, p); w.updateMatrixWorld(); w.target.updateMatrixWorld(); w.shadow.needsUpdate = true; } } }; l.follow(V3()); return l;
 }
