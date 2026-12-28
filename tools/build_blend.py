@@ -3,7 +3,7 @@ import bpy,json,math,os,sys
 from mathutils import Vector
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','public','assets')+'/';M=R+'models/';OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','blender','heist-game.blend')
 bpy.ops.wm.read_factory_settings(use_empty=True)
-S1=bpy.context.scene;S1.name='1 Characters';S2=bpy.data.scenes.new('2 Vehicles');S3=bpy.data.scenes.new('3 World - Mumbai');S4=bpy.data.scenes.new('4 World - Swiss Alps');S5=bpy.data.scenes.new('5 World - Monaco');S6=bpy.data.scenes.new('6 The ship Solenne')
+S1=bpy.context.scene;S1.name='1 Characters';S2=bpy.data.scenes.new('2 Vehicles');S3=bpy.data.scenes.new('3 World - Mumbai');S4=bpy.data.scenes.new('4 World - Swiss Alps');S5=bpy.data.scenes.new('5 World - Monaco');S6=bpy.data.scenes.new('6 The ship Solenne');S7=bpy.data.scenes.new('7 The auction house')
 def use(s):bpy.context.window.scene=s if bpy.context.window else s
 def sky(s,strength=.9,col=(.55,.68,.86)):
     w=bpy.data.worlds.new(s.name+' sky');s.world=w;w.use_nodes=True;nt=w.node_tree;bg=nt.nodes.get('Background') or nt.nodes.new('ShaderNodeBackground');bg.inputs[1].default_value=strength
@@ -117,8 +117,17 @@ for n,p,w in (('Hall front',(0,-19,8.2),700),('Hall back',(0,-7,8.2),700),('Lobb
     l=bpy.data.lights.new('Room light '+n,'POINT');l.energy=w;l.color=(1,.86,.66);l.shadow_soft_size=.9;o=bpy.data.objects.new('Room light '+n,l);o.location=p;link(S6,o)
 for n,p,t in (('Kitchen',(0,49.6,3.3),(0,30,2.9)),('Auction hall',(0,6,7),(0,-24,6.4))):
     c=bpy.data.cameras.new(n);c.lens=20;c.clip_end=3000;o=bpy.data.objects.new('Camera '+n,c);o.location=p;o.rotation_euler=(Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler();link(S6,o)
-for tx,b in (('How to use this file','Six scenes, chosen from the scene menu at the top right of Blender:\n1 Characters, 2 Vehicles, 3 World - Mumbai, 4 World - Swiss Alps,\n5 World - Monaco, 6 The ship Solenne.\n\nSet the viewport to Material Preview (Z, then 2) to see textures.\n\nCredits\nRoad map (c) OpenStreetMap contributors, ODbL. Building shapes are original, not surveyed.\nThe Worli stretch between 18.985 N and 19.013 N is approximated.\nThe last bends into Villefranche are replaced by a straight road.\nCoupe: "Car Concept" (c) Darmstadt Graphics Group, CC BY 4.0, simplified and recoloured.\nPeople: MakeHuman, CC0, original faces. Motion: Mesh2Motion, CC0.\n'),):
+# ---- 7 Harcourt & Vane in London: the front, the saleroom, the viewing room, the strongroom
+sky(S7,.3)
+obs=imp(M+'world/auction_house.glb',S7);coll(S7,'Harcourt & Vane',obs);next(o for o in obs if o.name.startswith('Outside')).location.x+=70 # the shell stands beside the rooms, so that both can be seen
+pv=plane(S7,'Wet street',110,mat('Wet asphalt',(.02,.02,.022),.18));pv.location=(142,0,-.05)
+cam(S7,(116,34,2.4),(82,0,5.5),32)
+for n,p,w in (('Gallery',(0,2,4.2),500),('Viewing room',(5,23,4.2),500),('Saleroom front',(3,-26,4.2),600),('Saleroom back',(3,-14,4.2),600),('Entrance',(9,0,4.2),400),('Strongroom',(3,-16.5,-1),160),('Camera room',(0,6,-1),120)):
+    l=bpy.data.lights.new('Room light '+n,'POINT');l.energy=w;l.color=(1,.86,.66);l.shadow_soft_size=.6;o=bpy.data.objects.new('Room light '+n,l);o.location=p;link(S7,o)
+for n,p,t in (('Saleroom',(3,-10,2.6),(3,-31,2)),('Viewing room',(-2,29,2.4),(6,22.5,1.8)),('Strongroom',(-.5,-13,-2.4),(4,-17,-2.9)),('Gallery',(0,12.5,2.4),(0,-9,2.1))):
+    c=bpy.data.cameras.new(n+' ');c.lens=20;c.clip_end=1000;o=bpy.data.objects.new('Camera '+n+' ',c);o.location=p;o.rotation_euler=(Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler();link(S7,o)
+for tx,b in (('How to use this file','Seven scenes, chosen from the scene menu at the top right of Blender:\n1 Characters, 2 Vehicles, 3 World - Mumbai, 4 World - Swiss Alps,\n5 World - Monaco, 6 The ship Solenne, 7 The auction house.\n\nSet the viewport to Material Preview (Z, then 2) to see textures.\n\nCredits\nRoad map (c) OpenStreetMap contributors, ODbL. Building shapes are original, not surveyed.\nThe Worli stretch between 18.985 N and 19.013 N is approximated.\nThe last bends into Villefranche are replaced by a straight road.\nCoupe: "Car Concept" (c) Darmstadt Graphics Group, CC BY 4.0, simplified and recoloured.\nPeople: MakeHuman, CC0, original faces. Motion: Mesh2Motion, CC0.\n'),):
     x=bpy.data.texts.new(tx);x.write(b)
 bpy.ops.file.pack_all();bpy.context.window.scene=S1
 bpy.ops.wm.save_as_mainfile(filepath=OUT,compress=True);print('SAVED',os.path.getsize(OUT)/1e6)
-for s in (S1,S2,S3,S4,S5,S6):print(s.name,len(s.objects))
+for s in (S1,S2,S3,S4,S5,S6,S7):print(s.name,len(s.objects))

@@ -1,12 +1,13 @@
 # Zero Trace
 
-A co-op heist game for two to five players, made with Three.js. Three missions are ready, and the host picks one in the lobby:
+A co-op heist game for two to five players, made with Three.js. Four missions are ready, and the host picks one in the lobby:
 
 | Mission | Where | The job |
 | --- | --- | --- |
 | The red stone | Mumbai, 3 pm | An armoured truck on Marine Drive carries the stone in a steel case. Get it out and bring it to your safe house. |
 | The blue stone | Swiss Alps, 10:40 pm | The last train along Lake Uri carries the stone in a guarded coach. Take it before Brunnen, then race down the lake road. |
 | The green stone | Monaco, 5:10 am | A cruise ship sells the stone on its way into the harbour. Get aboard from your boats, take it from the strongroom or win it at the auction, then race up the coast road. |
+| The yellow stone | London, 8:20 pm | An auction house beside the Thames sells the stone as the last of nine lots, on a rainy evening. Swap it, buy it, take it in the dark, or rob the man who wins it. Leave by road or by boat. |
 
 There are no rules about how you do it. The police are the problem: they arrest people, and after every job you win they get stronger.
 
@@ -42,7 +43,7 @@ One player creates a lobby and shares the room code or the invite link. The lobb
 
 1. **Mission.** The host picks it.
 2. **Crew.** Everyone picks a character.
-3. **Garage.** Everyone picks their own vehicle and its colour, or takes a seat beside a friend: sports car, motorbike, hatchback, SUV, van, pickup, cargo truck, auto-rickshaw. For the ship there is also a speedboat or a jet ski.
+3. **Garage.** Everyone picks their own vehicle and its colour, or takes a seat beside a friend: sports car, motorbike, hatchback, SUV, van, pickup, cargo truck, auto-rickshaw. For Monaco and London there is also a speedboat or a jet ski.
 4. **Plan.** The map of the whole city with its streets, buildings and places. Click any building to make it your safe place, or vote for one of the ready ones. Drag to move, use the wheel to zoom, and press "Whole city" to see everything at once. You can also draw routes and put pins on the map. The mission cannot start before a safe house is chosen.
 
 Then everyone presses "I'm ready" and the host starts. After a win the host can go straight on to the next mission.
@@ -58,6 +59,25 @@ Write with T, or hold C to talk. In the lobby you can also let the microphone op
 ### Picture settings
 
 Press "Picture settings" at the top right at any time. Low, Medium, High and Realistic change everything at once, and single options such as shadows, wet road reflections and picture size can be changed one by one. Automatic picks a level for your computer and lowers it if the game gets slow. Every player has their own settings, so friends on slower laptops can play in the same room. For a laptop without a graphics card, use Low. It has its own light models and simple surfaces. Every level also has its own picture size, enlarged to fill the screen: 540 lines on Low, 720 on Medium, 1080 on High.
+
+Twelve switches decide how real the picture looks. You can flip each one while you drive and see the difference at once:
+
+| Switch | What it adds |
+| --- | --- |
+| Noise | Dirt, stains and patches, so that no wall or road repeats itself |
+| Relief | Bumps and grain in stone, asphalt and cloth (normal maps) |
+| Roughness | Wet, polished and dull places on the same surface |
+| Corner shading | Soft darkness where things touch (ambient occlusion) |
+| HDR sky | A painted sky that also lights the scene and shows in reflections |
+| Soft shadows | Shadows from the sun, the moon and the city |
+| Mirror | Puddles, wet streets and water that reflect what really stands there |
+| Light through skin and leaves | Subsurface scattering |
+| Particles | Rain, spray, tyre smoke, steam, dust |
+| Light in the air | Beams and halos around lamps and headlights |
+| Motion blur | The picture smears a little at high speed |
+| Film colours | Every place has its own colour grade |
+
+On Low, relief, roughness, corner shading, shadows, mirror and motion blur start switched off, because they cost the most.
 
 ## Controls
 
@@ -103,9 +123,21 @@ Press "Picture settings" at the top right at any time. Low, Medium, High and Rea
 - Stop the engines or take the helm to win time. The mission fails if the ship docks before the stone is off.
 - On the water, police boats join in and close the harbour mouth. If you fall in, hold E and a boat comes to you. Your cars wait on the quay.
 
+**The auction house**
+
+- Nine lots, 36 seconds each. The stone lies in the viewing room until lot 5, waits in the strongroom in the basement, and comes up again for lot 9.
+- Guests walk in at the front, but bags are searched there and your pistol stays at the desk. At the back there are a staff door, a loading door and a scaffolding.
+- Swap: the glass case has an alarm. Turn it off in the camera room, keep the guards busy with a broken tray, and change the stone for the copy. Nobody notices until lot 9.
+- Buy: take a paddle in the saleroom. Somebody has to write a better letter from the bank upstairs. Without the telephone exchange in the basement, fewer people bid against you.
+- Dark: pull the main switch in the basement and take the stone. The generator starts after half a minute, or later if you drain it first.
+- Rob: let Magnus Vale win and stop his black limousine on the river road before it reaches his helicopter.
+- Two of the bidders are police officers, and Inspector Rane is there as well.
+- Cameras in the streets tell the police where the stone is. Shoot them, or blind them all from the camera room.
+- Boats lie below the river wall, right across the road. On the river, look out for police boats and for officers on the bridges. The ladder in the wall is everywhere.
+
 **All missions**
 
-- Turn off the main road. Mumbai has avenues, cross streets and back lanes with shops, homes, malls, multiplexes, markets, hospitals, schools and parks. In the Alps there are three towns and an old mountain road, on the Riviera four towns and the upper coast road.
+- Turn off the main road. Mumbai has avenues, cross streets and back lanes with shops, homes, malls, multiplexes, markets, hospitals, schools and parks. In the Alps there are three towns and an old mountain road, on the Riviera four towns and the upper coast road, and in London six streets from the river to Piccadilly.
 - The police only know where they saw you last. Turn a corner, put a building between you, or wait inside a mall or a car park: you can drive through their ground floors.
 - The small map shows the streets, your friends, the police and the way to the safe house. Get out of sight before you drive in. If the police watch you go in, that house is lost, but its door stays open: leave on foot or by car and choose another one on the large map.
 - Steal any car, including police cars.
@@ -129,13 +161,13 @@ Press "Picture settings" at the top right at any time. Low, Medium, High and Rea
 | `public/assets/models/characters` | 8 playable characters, Inspector Rane, officers, guards, conductor, captain, eleven passers-by and guests (GLB) |
 | `public/assets/models/vehicles` | Cars, bikes, trucks, boats, train, cruise ship, police cars and boats, helicopter, aircraft, steel case (GLB) |
 | `public/assets/models/light` | Light copies of all people and vehicles for the Low picture level, made by `tools/make_light_models.mjs` |
-| `public/assets/models/world` | Sections of Marine Drive, the Sea Link, the Axenstrasse and Port Hercule (GLB). The game builds the full roads of 17.8, 18.5 and 17.2 km from `assets/data` |
+| `public/assets/models/world` | Sections of Marine Drive, the Sea Link, the Axenstrasse and Port Hercule, and the auction house (GLB). The game builds the full roads of 17.8, 18.5, 17.2 and 11.8 km from `assets/data` |
 | `public/assets/models/animations` | 71 motion clips shared by all characters (GLB) |
 | `public/js` | The game. `missions` has one file per mission |
 | `server` | Lobby and message server, with tests (`npm test`) |
-| `blender` | `heist-game.blend`: 1 Characters, 2 Vehicles, 3 World - Mumbai, 4 World - Swiss Alps, 5 World - Monaco, 6 The ship Solenne |
+| `blender` | `heist-game.blend`: 1 Characters, 2 Vehicles, 3 World - Mumbai, 4 World - Swiss Alps, 5 World - Monaco, 6 The ship Solenne, 7 The auction house |
 | `tools` | Scripts that made the models |
 
-`public/js/game.js` is what each player's browser runs. `public/js/host.js` runs only for the host and controls traffic, guards, police and rules; `law.js` adds arrests and breakouts. `public/js/missions/truck.js`, `train.js` and `ship.js` hold what is special about each mission, and `mumbai.js`, `alps.js` and `monaco.js` build the three places. `streets.js` plans the streets and blocks beside the main road and finds the way through them, and `city.js` draws them. `map.js` draws the maps, and `homes.js` turns a plot picked on the map into a safe house. `public/js/config.js` has the characters, vehicles, safe houses and their numbers, so start there to change the balance.
+`public/js/game.js` is what each player's browser runs. `public/js/host.js` runs only for the host and controls traffic, guards, police and rules; `law.js` adds arrests and breakouts. `public/js/missions/truck.js`, `train.js`, `ship.js` and `auction.js` hold what is special about each mission, and `mumbai.js`, `alps.js`, `monaco.js` and `london.js` build the four places. `hall-plan.js` is the floor plan of the auction house, and `hall.js` builds the rooms from it. `streets.js` plans the streets and blocks beside the main road and finds the way through them, and `city.js` draws them. `map.js` draws the maps, and `homes.js` turns a plot picked on the map into a safe house. `public/js/config.js` has the characters, vehicles, safe houses and their numbers, so start there to change the balance.
 
 See [CREDITS.md](CREDITS.md) for sources and licences.
