@@ -8,7 +8,7 @@
 | Red and graphite coupe | "Car Concept", (c) Darmstadt Graphics Group GmbH, from the Khronos glTF Sample Assets; simplified and recoloured | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Asphalt texture | [Asphalt 02](https://polyhaven.com/a/asphalt_02) by Rob Tuytel, Poly Haven | CC0 |
 | Rock and grass textures | [Rock023](https://ambientcg.com/view?id=Rock023) and [Ground037](https://ambientcg.com/view?id=Ground037), ambientCG | CC0 |
-| Road centrelines in Mumbai, along Lake Uri and from Monaco to Villefranche-sur-Mer | (c) [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
+| Road centrelines in Mumbai, along Lake Uri, from Monaco to Villefranche-sur-Mer and along the Thames in London | (c) [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
 | 3D engine | [three.js](https://threejs.org) | MIT |
 
 The other textures (concrete, plaster, snow, gravel, noise) are made by `tools/textures/make_textures.py`. The truck, train, ship, boats, bikes, garage vehicles, police cars, traffic, aircraft, buildings, mountains and sounds were made for this game.
