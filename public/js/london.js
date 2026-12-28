@@ -53,7 +53,7 @@ const LAMP = 32, lampAt = s => !tunnelAt(s) && !BRIDGES.some(b => Math.abs(b[0] 
 export const POLES = (s, x) => { if (x > -7 || x < EDGE) return []; const l = Math.round(s / LAMP) * LAMP, t = Math.round((s - 16) / LAMP) * LAMP + 16; return [...(lampAt(l) ? [[l, -12.9, .2]] : []), ...(lampAt(t) ? [[t, -9.7, .32]] : [])]; };
 export const floorAt = (s, x) => GROUND(s, x), tilt = () => 0;
 export const LANES = [2.7, -2.7], OWN = [-2.7], OPPOSITE = [2.7], EDGES = [-5.1, 5.1], edges = () => EDGES;
-export const light = { sun: .8, env: 1.3, dir: OVERCAST, air: 'rain', airk: 1, cold: 1, steam: 1, search: 1, haze: [.0034, .075], puff: new THREE.Color(.40, .34, .31) };
+export const light = { sun: 1.25, env: 1.3, dir: OVERCAST, air: 'rain', airk: 1, cold: 1, steam: 1, search: 1, haze: [.0034, .075], puff: new THREE.Color(.40, .34, .31) };
 export const lighting = scene => rainlight(scene, { sun: light.sun, env: light.env });
 export const enter = () => { tint.value.setRGB(.17, .125, .105); weather.wet.value = .74; look.expo.value = 1.22; look.bloom.value = .95; look.lo.value.set(-.014, .006, .026); look.hi.value.set(.030, .012, -.018); look.sat.value = 1.06; look.con.value = .25; renderer.toneMappingExposure = 1.12; };
 export const chart = { sea: () => [1, 0], tunnels: TUNNELS, places: [[2280, 'The Tower'], [1890, 'Tower Bridge'], [3210, 'London Bridge'], [4870, 'Harcourt & Vane'], [5360, 'Waterloo Bridge'], [5900, 'The Wheel'], [6640, 'Westminster'], [7250, 'Lambeth Bridge'], [7900, 'Vauxhall'], [9400, 'Power Station'], [10700, 'Albert Bridge'], [11300, 'Chelsea Reach']], wide: -FAR,

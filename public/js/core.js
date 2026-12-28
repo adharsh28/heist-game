@@ -41,7 +41,7 @@ export const grain = (g, w, h, amt, seed = 1) => { const d = g.getImageData(0, 0
 export const std = o => new THREE.MeshStandardMaterial(o);
 
 /* The sky is painted once, then reused as background and as light in every reflection. */
-export const SUN = V3(.66, .56, .5).normalize(), MOON = V3(.60, .47, .64).normalize(), DAWN = V3(-.95, .05, -.30).normalize(), DAWNLIGHT = V3(-.86, .36, -.36).normalize(), OVERCAST = V3(-.34, .86, .38).normalize();
+export const SUN = V3(.66, .56, .5).normalize(), MOON = V3(.60, .47, .64).normalize(), DAWN = V3(-.95, .05, -.30).normalize(), DAWNLIGHT = V3(-.86, .36, -.36).normalize(), OVERCAST = V3(-.72, .66, .22).normalize();
 const GLSKY = `varying vec2 u;uniform vec3 sun;
     float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
     float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -110,7 +110,7 @@ export function moonlight(scene, { fog = .00052, shadow = 46, env = 1.5, moon = 
 }
 export function rainlight(scene, { fog = .00062, shadow = 46, env = 1.3, sun = .8, far = 0 } = {}) {
   scene.background = makeRain().bg; scene.environmentIntensity = env; scene.backgroundIntensity = 1; scene.fog = new THREE.FogExp2(new THREE.Color(.118, .088, .078), fog);
-  return sunPair(scene, { color: 0xb4c0dc, power: sun, shadow, far, dir: OVERCAST, sky: makeRain, hemi: [0x5c6480, 0x4a3f3a, 1.6], fog: [fog, fog * 2.1] });
+  return sunPair(scene, { color: 0xb4c0dc, power: sun, shadow, far, dir: OVERCAST, sky: makeRain, hemi: [0x6a7290, 0x54463e, 1.95], fog: [fog, fog * 2.1] });
 }
 export function dawnlight(scene, { fog = .00034, shadow = 46, env = 1.25, sun = 1.5, far = 170 } = {}) {
   scene.background = makeDawn().bg; scene.environmentIntensity = env; scene.backgroundIntensity = 1; scene.fog = new THREE.FogExp2(new THREE.Color(.098, .108, .165), fog);
