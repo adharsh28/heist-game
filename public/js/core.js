@@ -41,7 +41,7 @@ export const grain = (g, w, h, amt, seed = 1) => { const d = g.getImageData(0, 0
 export const std = o => new THREE.MeshStandardMaterial(o);
 
 /* The sky is painted once, then reused as background and as light in every reflection. */
-export const SUN = V3(.66, .56, .5).normalize(), MOON = V3(.60, .47, .64).normalize(), DAWN = V3(-.95, .05, -.30).normalize(), DAWNLIGHT = V3(-.86, .36, -.36).normalize();
+export const SUN = V3(.66, .56, .5).normalize(), MOON = V3(.60, .47, .64).normalize(), DAWN = V3(-.95, .05, -.30).normalize(), DAWNLIGHT = V3(-.86, .36, -.36).normalize(), OVERCAST = V3(-.34, .86, .38).normalize();
 const GLSKY = `varying vec2 u;uniform vec3 sun;
     float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
     float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -53,7 +53,7 @@ function bakeSky(code, sun) {
   const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); const flat = f => { const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; const r = f(); renderer.toneMapping = tm; return r; }, eye = new THREE.Camera(), paint = () => flat(() => { renderer.setRenderTarget(rt); renderer.render(s, eye); renderer.setRenderTarget(null); }); paint();
   const t = rt.texture; t.mapping = THREE.EquirectangularReflectionMapping; t.minFilter = t.magFilter = THREE.LinearFilter; let env; const light = () => flat(() => { const p = new THREE.PMREMGenerator(renderer), e = p.fromEquirectangular(t).texture; p.dispose(); return e; }); bakes.push(() => { paint(); env = null; }); return { bg: t, get env() { return env ??= light(); } }; // the light in reflections is only made when a level needs it
 }
-let skyCache, nightCache, dawnCache;
+let skyCache, nightCache, dawnCache, rainCache;
 /* 3 pm: sun fairly high, warm light, broken cumulus. */
 export const makeSky = () => skyCache ??= bakeSky(`
       vec3 zen=vec3(.085,.2,.48),hor=vec3(.60,.70,.80);
@@ -81,6 +81,12 @@ export const makeDawn = () => dawnCache ??= bakeSky(`
       for(int k=0;k<2;k++){float g=k==0?210.:390.;vec2 a=vec2(ph*cos(th),th)*g/6.2831853*2.,i=floor(a),q=fract(a)-.5;float r=h(i+float(k)*17.);if(r>.95){vec2 o=(vec2(h(i+3.1),h(i+7.7))-.5)*.6;c+=vec3(.75,.85,1.)*smoothstep(.2,.0,length(q-o))*pow((r-.95)/.05,3.)*.55*smoothstep(.12,.6,d.y)*(1.-az*.8);}}
       if(d.y>.005){vec2 p=d.xz/(d.y+.10)*.8+vec2(4.3,1.9);float q=f(p*vec2(1.,1.9)+f(p*.6)*.8);float cov=smoothstep(.50,.76,q)*smoothstep(.005,.10,d.y);vec3 cl=mix(vec3(.075,.085,.135),vec3(1.05,.40,.24),pow(az,2.2)*exp(-y*2.4)*.85);cl+=vec3(.16,.10,.12)*(1.-y)*.4;c=mix(c,cl,cov*.78);}
       if(d.y<0.){c=mix(hor+vec3(.35,.14,.06)*pow(az,4.)*.5,vec3(.030,.044,.070),smoothstep(0.,-.10,d.y));}`, DAWN);
+/* A wet evening in a big city: low cloud without a gap, lit from below by a million lamps. */
+export const makeRain = () => rainCache ??= bakeSky(`
+      vec3 zen=vec3(.030,.036,.056),hor=vec3(.215,.135,.088);
+      c=mix(hor,zen,1.-pow(1.-y,3.4));
+      if(d.y>.004){vec2 p=d.xz/(d.y+.14)*.9+vec2(2.7,5.1);float q=f(p+f(p*.6)*.9),r=f(p*2.3+f(p)*.5);vec3 cl=mix(vec3(.020,.026,.044),vec3(.150,.098,.078),smoothstep(.34,.70,q)*(.45+.55*r));cl+=vec3(.20,.105,.055)*exp(-y*5.)*smoothstep(.3,.7,r);c=mix(c,cl,smoothstep(.004,.12,d.y)*.86);}
+      if(d.y<0.){c=mix(hor,vec3(.034,.032,.036),smoothstep(0.,-.10,d.y));}`, OVERCAST);
 export const HAZE = new THREE.Color(.60, .69, .775);
 
 export function sunPair(scene, { color = 0xffe9c9, power = 3.5, shadow = 46, far = 0, dir = SUN, sky = null, hemi = [0xb9cff0, 0x8a7a62, 2.1], fog = null } = {}) {
@@ -101,6 +107,10 @@ export const fetchBin = async (u, on) => { const r = await fetch(u); if (!r.ok) 
 export function moonlight(scene, { fog = .00052, shadow = 46, env = 1.5, moon = 1.9, far = 170 } = {}) {
   scene.background = makeNight().bg; scene.environmentIntensity = env; scene.backgroundIntensity = 1; scene.fog = new THREE.FogExp2(new THREE.Color(.040, .062, .108), fog);
   return sunPair(scene, { color: 0xb9ccff, power: moon, shadow, far, dir: MOON, sky: makeNight, hemi: [0x3a5688, 0x2a3346, 1.5], fog: [fog, fog * 2.4] });
+}
+export function rainlight(scene, { fog = .00062, shadow = 46, env = 1.3, sun = .8, far = 0 } = {}) {
+  scene.background = makeRain().bg; scene.environmentIntensity = env; scene.backgroundIntensity = 1; scene.fog = new THREE.FogExp2(new THREE.Color(.118, .088, .078), fog);
+  return sunPair(scene, { color: 0xb4c0dc, power: sun, shadow, far, dir: OVERCAST, sky: makeRain, hemi: [0x5c6480, 0x4a3f3a, 1.6], fog: [fog, fog * 2.1] });
 }
 export function dawnlight(scene, { fog = .00034, shadow = 46, env = 1.25, sun = 1.5, far = 170 } = {}) {
   scene.background = makeDawn().bg; scene.environmentIntensity = env; scene.backgroundIntensity = 1; scene.fog = new THREE.FogExp2(new THREE.Color(.098, .108, .165), fog);

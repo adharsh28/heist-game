@@ -41,7 +41,7 @@ export class Streets {
 
   /* ---------- what stands between the streets ---------- */
   fill(C) {
-    const { i, s0 } = C, s1 = s0 + L, A = this.aves, T = this.top(C), r = dice(i * 9173 + 77); if (C.kind !== 'city') { if (C.kind === 'lane') { const w = this.cw + .6; for (const e of [-1, 1]) C.solid.push([e < 0 ? C.c - w - 7 : C.c + w, e < 0 ? C.c - w : C.c + w + 7, this.edge + 7, A[this.last].x - A[this.last].hw - .8, LOW]); } return; }
+    const { i, s0 } = C, s1 = s0 + L, A = this.aves, T = this.top(C), r = dice(i * 9173 + 77); this.own(C); if (C.kind !== 'city') { if (C.kind === 'lane') { const w = this.cw + .6; for (const e of [-1, 1]) C.solid.push([e < 0 ? C.c - w - 7 : C.c + w, e < 0 ? C.c - w : C.c + w + 7, this.edge + 7, A[this.last].x - A[this.last].hw - .8, LOW]); } return; }
     const strips = []; if (C.first === 1) strips.push([0, this.front, A[1].x - A[1].pw]); else strips.push([-1, C.lo, A[C.first].x - A[C.first].pw]); for (let k = C.first; k < T; k++) strips.push([k, A[k].x + A[k].pw, A[k + 1].x - A[k + 1].pw]); strips.push([T, A[T].x + A[T].pw, this.end(C)]);
     for (const [k, xa, xb] of strips) {
       const xm = (xa + xb) / 2, m = this.m(C.c ?? s0 + 60, xm), cut = k >= 0 && this.passes(C, k), w = (this.cw + this.cp) / m, pieces = cut ? [[s0, C.c - w], [C.c + w, s1]] : [[s0, s1]]; C.ground.push({ k, xa, xb, m, cut, w: this.cw / m });
@@ -52,6 +52,8 @@ export class Streets {
     // cars at the kerb
     for (let k = C.first; k <= T; k++) { const a = A[k]; if (!a.park) continue; const m = this.m(s0 + 60, a.x); if (m < .5) continue; for (const e of [-1, 1]) { if (a.park < 2 && e < 0) continue; for (let s = s0 + 4 / m; s < s1 - 4 / m; s += 6.2 / m) { if (r() > .3 || C.c != null && Math.abs(s - C.c) * m < this.cw + 9 || this.held(s - 4, s + 4, a.x - a.pw - 2, a.x + a.pw + 2) || (C.gates ?? []).some(q => Math.abs(q[0] - s) * m < 8 && Math.abs(q[1] - a.x) < 14)) continue; const x = a.x + e * (a.hw - 1.12); C.cars.push({ s: s + (r() - .5) / m, x, dir: e, k: r() * 3 | 0, c: r() }); C.solid.push([s - 2.15 / m, s + 2.15 / m, x - .92, x + .92, LOW]); } } }
   }
+  // walls that the place itself adds: [s0, s1, x0, x1, kind]
+  own(C) { for (const b of this.blocks ?? []) if (b[1] > C.s0 && b[0] < C.s0 + L) C.solid.push([b[0], b[1], b[2], b[3], b[4] ?? WALL]); }
   lot(C, q) { C.lots.push(q); if (q.solid !== 0) C.solid.push([q.s0, q.s1, q.x0, q.x1, q.solid ?? WALL]); return q; }
   green(C, a, b, xa, xb, m) { for (const h of this.hold) if (h[1] > a && h[0] < b && h[3] > xa && h[2] < xb) { if (h[0] - a > 2) this.green(C, a, h[0], xa, xb, m); if (b - h[1] > 2) this.green(C, h[1], b, xa, xb, m); if (xb - h[3] > 3) this.lot(C, { kind: 'green', s0: Math.max(a, h[0]), s1: Math.min(b, h[1]), x0: h[3], x1: xb, m, h: 1.5, solid: LOW }); return; } this.lot(C, { kind: 'green', s0: a, s1: b, x0: xa, x1: xb, m, h: 1.5, solid: LOW }); }
   // houses side by side. face: 1 looks towards larger x, -1 towards the main road

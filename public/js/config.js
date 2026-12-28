@@ -50,6 +50,10 @@ export const GARAGE = {
 export const BOATS = { speedboat: { kind: 'speedboat', name: 'Speedboat', text: 'Four seats and two engines.' }, jetski: { kind: 'jetski', name: 'Jet ski', text: 'Faster and smaller. Two seats, no cover.' } };
 // Safe houses: three for every mission. s = place along the road, x = its near wall; end = it closes off the road.
 export const SAFES = {
+  auction: [{ id: 'savoy', name: 'Print shop on Savoy Hill', s: 5560, x: 59.6, y: .12, street: 1, text: 'A closed printing shop behind the Strand.', plus: 'Two minutes from the auction house', minus: 'Every camera in the Strand knows your cars' },
+    { id: 'pimlico', name: 'Pimlico garage', s: 8820, x: 9.6, y: .12, text: 'A taxi garage on Grosvenor Road, right beside the river.', plus: 'You can leave the boat and walk in', minus: 'On the main road, where the police drive past' },
+    { id: 'tachbrook', name: 'Marsham Street stable', s: 7440, x: 59.6, y: .12, street: 1, text: 'An old brewery stable behind Millbank.', plus: 'Quiet streets all around it', minus: 'A police station is not far away' },
+    { id: 'cheyne', name: 'Houseboat at Chelsea Reach', s: 11420, end: 1, text: 'A black barge at the end of Cheyne Walk. The engine is warm.', plus: 'Come by road or by water', minus: 'The longest way, under eleven bridges' }],
   truck: [{ id: 'haji', name: 'Haji Ali garage', s: 6700, x: 28.5, text: 'A taxi workshop halfway along the coast road.', plus: 'Shortest way home', minus: 'The police are right behind you. Lose them first' },
     { id: 'worli', name: 'Worli fishing shed', s: 10900, x: 28.5, text: 'A net store in the fishing village, just before the Sea Link.', plus: 'No bridge to cross', minus: 'Few places to shake off the police' },
     { id: 'khetwadi', name: 'Khetwadi print shop', s: 2340, x: 185.4, street: 1, text: 'An old printing house on JSS Road, deep in the city.', plus: 'Lanes and markets all around it', minus: 'You have to turn back towards the truck route' },
