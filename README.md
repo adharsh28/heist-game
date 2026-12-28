@@ -64,20 +64,20 @@ Twelve switches decide how real the picture looks. You can flip each one while y
 
 | Switch | What it adds |
 | --- | --- |
-| Noise | Dirt, stains and patches, so that no wall or road repeats itself |
-| Relief | Bumps and grain in stone, asphalt and cloth (normal maps) |
+| Procedural noise | Dirt, stains and patches, so that no wall or road repeats itself |
+| Normal maps | Bumps and grain in stone, asphalt and cloth (normal maps) |
 | Roughness | Wet, polished and dull places on the same surface |
-| Corner shading | Soft darkness where things touch (ambient occlusion) |
+| Ambient occlusion | Soft darkness where things touch (ambient occlusion) |
 | HDR sky | A painted sky that also lights the scene and shows in reflections |
 | Soft shadows | Shadows from the sun, the moon and the city |
-| Mirror | Puddles, wet streets and water that reflect what really stands there |
-| Light through skin and leaves | Subsurface scattering |
+| Planar reflection | Puddles, wet streets and water that reflect what really stands there |
+| Subsurface scattering | Subsurface scattering |
 | Particles | Rain, spray, tyre smoke, steam, dust |
-| Light in the air | Beams and halos around lamps and headlights |
+| Volumetric light | Beams and halos around lamps and headlights |
 | Motion blur | The picture smears a little at high speed |
-| Film colours | Every place has its own colour grade |
+| Colour grade | Every place has its own colour grade |
 
-On Low, relief, roughness, corner shading, shadows, mirror and motion blur start switched off, because they cost the most.
+On Low, Normal maps, Roughness, Ambient occlusion, Soft shadows, Planar reflection and Motion blur start switched off, because they cost the most.
 
 ## Controls
 
