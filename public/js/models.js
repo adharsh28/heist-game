@@ -50,7 +50,7 @@ export function person(who) {
 }
 const POSED = ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'];
 export function vehicle(kind, colour) {
-  const K = VEHICLES[kind], G = lib[K?.glb ?? kind].scene.clone(true), P = {}; G.traverse(o => { if (o.name) P[o.name] = o; }); G.part = P; G.wheels = []; for (const n in P) if (n.startsWith('wheel_')) { const p = P[n]; G.wheels.push(wheel(p, n, K)); }
+  const K = VEHICLES[kind], G = K?.hall ? new THREE.Group() : lib[K?.glb ?? kind].scene.clone(true), P = {}; G.traverse(o => { if (o.name) P[o.name] = o; }); G.part = P; G.wheels = []; for (const n in P) if (n.startsWith('wheel_')) { const p = P[n]; G.wheels.push(wheel(p, n, K)); }
   const own = {}; G.traverse(o => { if (o.isMesh && (o.material.name === 'Paint' && colour != null || /Light(Red|Blue)|Keypad/.test(o.material.name))) { o.material = own[o.material.name] ??= o.material.clone(); if (o.material.name === 'Paint') o.material.color.set(colour); } }); G.own = own;
   if (own.LightRed) G.flash = t => { const k = t * 5 % 1; own.LightRed.emissiveIntensity = k < .45 && (k * 9 | 0) % 2 === 0 ? 7 : .1; own.LightBlue.emissiveIntensity = k > .5 && (k * 9 | 0) % 2 === 1 ? 9 : .1; };
   if (kind === 'truck') { G.open = k => { P.door_l.rotation.y = -k * 1.95; P.door_r.rotation.y = k * 1.95; }; const l = G.lamp = new THREE.PointLight(0xe8f1ff, 0, 10, 1.4); l.position.set(0, 3.5, 0); G.add(l); const l2 = G.lamp2 = new THREE.PointLight(0xffe2c0, 0, 7, 1.4); l2.position.set(0, 3.1, -4.2); G.add(l2); P.case && (P.case.visible = false); }

@@ -1,9 +1,9 @@
 // Lobby and room logic, kept free of sockets so it can be tested on its own.
 export const CHARACTERS = ['kabir', 'arjun', 'dev', 'vikram', 'sameer', 'zoya', 'meera', 'tara'];
-export const MISSIONS = ['truck', 'train', 'ship'];
-export const TRICKS = ['hack', 'roof', 'guns', 'ram', 'jump', 'guest', 'staff', 'climb', 'auction']; // ways in that the police can learn about
+export const MISSIONS = ['truck', 'train', 'ship', 'auction'];
+export const TRICKS = ['hack', 'roof', 'guns', 'ram', 'jump', 'guest', 'staff', 'climb', 'auction', 'swap', 'power']; // ways in that the police can learn about
 export const RIDES = { coupe: 2, bike: 2, hatch: 4, suv: 4, van: 4, pickup: 4, cargo: 2, rickshaw: 3 }, BOATS = ['speedboat', 'jetski'], PAINTS = 8; // vehicles in the garage and how many they carry
-export const HOUSES = { truck: ['haji', 'worli', 'khetwadi', 'tardeo', 'mahim', 'khar'], train: ['sisikon', 'brunnen', 'smithy', 'mill', 'lift'], ship: ['capdail', 'beaulieu', 'eze', 'cellar', 'villefranche'] };
+export const HOUSES = { truck: ['haji', 'worli', 'khetwadi', 'tardeo', 'mahim', 'khar'], train: ['sisikon', 'brunnen', 'smithy', 'mill', 'lift'], ship: ['capdail', 'beaulieu', 'eze', 'cellar', 'villefranche'], auction: ['savoy', 'pimlico', 'tachbrook', 'cheyne'] };
 export const MAX_PLAYERS = 5;
 const OWN = /^own-\d{1,5}-\d$/; // a plot in the streets that somebody picked on the map
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', ALL_HOUSES = Object.values(HOUSES).flat();

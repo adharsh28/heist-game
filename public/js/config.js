@@ -31,6 +31,8 @@ export const VEHICLES = {
   prisonvan: car('van', { l: 2.33, h: 2.08, r: .35, vmax: 40, acc: 7, hp: 170, police: 1, seats: [[-.42, .75, .75], [.42, .75, .75], [-.4, .75, -.3], [.4, .75, -.3]], label: 'prison van' }),
   truck: { glb: 'armoured_truck', w: 1.3, l: 5.6, h: 4, r: .52, vmax: 34, acc: 4.2, hp: 900, truck: 1, seats: [[-.55, 1.62, 5.1], [.55, 1.62, 5.1]], label: 'truck' },
   train: { glb: 'train_engine', w: 1.46, l: 47, h: 4, r: .46, vmax: 30, acc: 1, hp: 9999, truck: 1, train: 1, seats: [[-.5, 2.1, 7.2], [.5, 2.1, 7.2]], label: 'train' },
+  limo: { glb: 'escort_suv', w: .99, l: 2.35, h: 1.85, r: .4, vmax: 48, acc: 9, hp: 330, mass: 2.2, seats: [[-.42, .72, .25], [.42, .72, .25], [-.42, .72, -.75], [.42, .72, -.75]], label: 'limousine' },
+  hall: { glb: null, w: 14.5, l: 32, h: 11, r: .4, vmax: 0, acc: 0, hp: 9999, truck: 1, train: 1, hall: 1, seats: [], label: 'auction house' }, // not a vehicle, but people walk about in it the same way
   ship: { glb: 'cruise_ship', w: 8.5, l: 59, h: 22, r: .46, vmax: 11, acc: 1, hp: 9999, truck: 1, train: 1, ship: 1, seats: [[0, 9.42, 28.1]], label: 'ship' },
 };
 // The five places a crew vehicle can take. Each player's own vehicle is built into one of them.
@@ -53,7 +55,7 @@ export const SAFES = {
   auction: [{ id: 'savoy', name: 'Print shop on Savoy Hill', s: 5560, x: 59.6, y: .12, street: 1, text: 'A closed printing shop behind the Strand.', plus: 'Two minutes from the auction house', minus: 'Every camera in the Strand knows your cars' },
     { id: 'pimlico', name: 'Pimlico garage', s: 8820, x: 9.6, y: .12, text: 'A taxi garage on Grosvenor Road, right beside the river.', plus: 'You can leave the boat and walk in', minus: 'On the main road, where the police drive past' },
     { id: 'tachbrook', name: 'Marsham Street stable', s: 7440, x: 59.6, y: .12, street: 1, text: 'An old brewery stable behind Millbank.', plus: 'Quiet streets all around it', minus: 'A police station is not far away' },
-    { id: 'cheyne', name: 'Houseboat at Chelsea Reach', s: 11420, end: 1, text: 'A black barge at the end of Cheyne Walk. The engine is warm.', plus: 'Come by road or by water', minus: 'The longest way, under eleven bridges' }],
+    { id: 'cheyne', name: 'Houseboat at Chelsea Reach', s: 11420, end: 1, from: -44, text: 'A black barge at the end of Cheyne Walk. The engine is warm.', plus: 'Come by road or by water', minus: 'The longest way, under eleven bridges' }],
   truck: [{ id: 'haji', name: 'Haji Ali garage', s: 6700, x: 28.5, text: 'A taxi workshop halfway along the coast road.', plus: 'Shortest way home', minus: 'The police are right behind you. Lose them first' },
     { id: 'worli', name: 'Worli fishing shed', s: 10900, x: 28.5, text: 'A net store in the fishing village, just before the Sea Link.', plus: 'No bridge to cross', minus: 'Few places to shake off the police' },
     { id: 'khetwadi', name: 'Khetwadi print shop', s: 2340, x: 185.4, street: 1, text: 'An old printing house on JSS Road, deep in the city.', plus: 'Lanes and markets all around it', minus: 'You have to turn back towards the truck route' },

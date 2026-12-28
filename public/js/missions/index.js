@@ -2,4 +2,5 @@
 import { truck } from './truck.js';
 import { train } from './train.js';
 import { ship } from './ship.js';
-export const MISSIONS = { truck, train, ship };
+import { auction } from './auction.js';
+export const MISSIONS = { truck, train, ship, auction };

@@ -7,7 +7,7 @@ import { name as place } from './world.js';
 import { clamp } from './core.js';
 const h0 = c => c.clientHeight, here = r => MISSIONS[r.mission].place === place; const $ = i => document.getElementById(i), el = (t, o = {}, ...k) => { const e = Object.assign(document.createElement(t), o); e.append(...k); return e; }, text = (e, v) => { if (e.textContent !== v) e.textContent = v; };
 const TABS = [['mission', 'Mission'], ['crew', 'Character'], ['garage', 'Garage'], ['plan', 'Plan'], ['chat', 'Chat']] /* small screens only: elsewhere the chat is always there */, hex = c => '#' + c.toString(16).padStart(6, '0');
-export const TRICK = { hack: 'hacking', roof: 'the roof', guns: 'guns', ram: 'brute force', jump: 'uncoupling and hijacks', guest: 'false guests', staff: 'false staff', climb: 'climbing the hull', auction: 'bidding with money you do not have' };
+export const TRICK = { hack: 'hacking', roof: 'the roof', guns: 'guns', ram: 'brute force', jump: 'uncoupling and hijacks', guest: 'false guests', staff: 'false staff', climb: 'climbing in from outside', auction: 'bidding with money you do not have', swap: 'false stones', power: 'power cuts' };
 const PINS = ['Meet here', 'Board here', 'Block the road', 'Wait with the car', 'Swap cars', 'Danger'];
 
 export class Lobby {
