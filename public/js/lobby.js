@@ -1,4 +1,5 @@
 // The lobby: mission, character, garage and plan, with the crew and the chat always beside them.
+import { spot, dots } from './screen.js';
 import { CREW, VEHICLES, GARAGE, BOATS, PAINT, PAINT_NAMES, SAFES } from './config.js';
 import { MISSIONS } from './missions/index.js';
 import { RouteMap, CREWCOL, toMap } from './map.js';
@@ -30,14 +31,14 @@ export class Lobby {
 
   /* ---------- drawing on the planning table ---------- */
   paper(send) {
-    const c = $('plan'), at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.x, e.clientY - r.y]; }; let how = null, last, pts = [], far = 0, from;
+    const c = $('plan'), at = e => spot(c, e); let how = null, last, pts = [], far = 0, from;
     c.addEventListener('pointerdown', e => { if (!this.map.v) return; c.setPointerCapture(e.pointerId); last = from = at(e); how = e.button ? 'move' : this.tool; far = 0; const j = this.map.jump(last); if (j) { const f = this.map.fit(c.clientWidth, c.clientHeight, 1, [0, 0], MISSIONS[this.r.mission].span); this.pan = [j[0] - f.cx, j[1] - f.cy]; how = null; this.dirty = 1; return; } pts = [this.map.back(last)]; if (how === 'pin') { send({ t: 'plan', op: 'add', kind: 'pin', p: pts, label: this.pin.value }); } });
     c.addEventListener('pointermove', e => { if (!how) return; const p = at(e); far = Math.max(far, Math.hypot(p[0] - from[0], p[1] - from[1])); if (how === 'home' && far < 6) return; if (how === 'move' || how === 'home') { if (this.map.cells) return; const a = this.map.back(last), b = this.map.back(p); this.pan[0] += a[0] - b[0]; this.pan[1] += a[1] - b[1]; last = p; this.dirty = 1; } else if (how === 'draw' && Math.hypot(p[0] - last[0], p[1] - last[1]) > 5 && pts.length < 119) { pts.push(this.map.back(p)); last = p; this.live = pts; this.dirty = 1; } });
     const up = () => { if (how === 'home' && far < 6) { const id = this.map.sign(last)?.id ?? this.map.plot(last); if (id) { this.x.click(); send({ t: 'vote', house: id }); } } if (how === 'draw' && pts.length > 1) send({ t: 'plan', op: 'add', kind: 'line', p: pts.map(q => q.map(Math.round)) }); how = null; this.live = null; this.dirty = 1; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', () => { how = null; this.live = null; }); c.addEventListener('contextmenu', e => e.preventDefault()); c.addEventListener('wheel', e => { e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.25 : .8, at(e)); }, { passive: false });
   }
   draw() {
     text($('whole'), this.z === 1 ? 'Close view' : 'Whole city');
-    const c = $('plan'), r = this.r, w = c.clientWidth, h = c.clientHeight; if (this.tab !== 'plan' || !r || !w) return; if (MISSIONS[r.mission].place !== place || !this.x.ready(r.mission)) return; this.dirty = 0; const d = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+    const c = $('plan'), r = this.r, w = c.clientWidth, h = c.clientHeight; if (this.tab !== 'plan' || !r || !w) return; if (MISSIONS[r.mission].place !== place || !this.x.ready(r.mission)) return; this.dirty = 0; const d = dots(); if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
     if (!this.z) { const M = MISSIONS[r.mission], h = this.focus ?? home(r.mission, r.safe) ?? (M.sea ? SAFES[r.mission][0] : null), v = this.map.around(w, h0(c), [toMap(h?.s ?? M.from[0] + 500, h?.x ?? 60)], clamp(w * 2.6, 1100, 2300), M.span); this.z = v.z; this.pan = v.pan; this.focus = null; } const mine = r.players.findIndex(p => p.id === this.x.net.id), items = this.live ? [...this.items, { kind: 'line', c: mine, p: this.live }] : this.items; this.map.big(g, w, h, { z: this.z, pan: this.pan, mission: MISSIONS[r.mission], safe: r.safe, votes: r.players.map(p => p.vote).filter(Boolean), known: r.police.houses, items });
   }
   frame() { if (this.dirty) this.draw(); }
