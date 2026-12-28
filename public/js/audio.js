@@ -3,7 +3,7 @@ let A, out, mus, sfx, nb; export const audio = { on: true, mode: 'off' };
 const N = (f0, t, type, dur, vol, dest = sfx, f1 = f0) => { if (!A) return; const o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(g).connect(dest); o.start(t); o.stop(t + dur + .02); };
 const B = (t, dur, vol, type, fr, q = 1, dest = sfx, fr1 = fr) => { if (!A) return; const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); s.buffer = nb; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(fr, t); f.frequency.exponentialRampToValueAtTime(fr1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(f).connect(g).connect(dest); s.start(t, Math.random()); s.stop(t + dur + .02); };
 const loop = (mk) => { const g = A.createGain(); g.gain.value = 0; g.connect(sfx); return { g, ...mk(g) }; };
-let eng, wind, sir, jet, rol, step = 0, next = 0;
+let eng, wind, sir, jet, rol, wetS, step = 0, next = 0;
 export function startAudio() {
   if (A) { A.resume(); return; } try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
   out = A.createDynamicsCompressor(); out.connect(A.destination); mus = A.createGain(); mus.gain.value = .5; mus.connect(out); sfx = A.createGain(); sfx.gain.value = .85; sfx.connect(out);
@@ -11,7 +11,7 @@ export function startAudio() {
   const ns = (g, type, f, q) => { const s = A.createBufferSource(), b = A.createBiquadFilter(); s.buffer = nb; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; s.connect(b).connect(g); s.start(); return b; };
   eng = loop(g => { const a = A.createOscillator(), b = A.createOscillator(), c = A.createOscillator(), f = A.createBiquadFilter(), w = A.createWaveShaper(); const cu = new Float32Array(257); for (let i = 0; i < 257; i++) cu[i] = Math.tanh((i / 128 - 1) * 2.6); w.curve = cu; a.type = 'sawtooth'; b.type = 'square'; c.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 500; f.Q.value = 2; const bg = A.createGain(); bg.gain.value = .5; a.connect(w); b.connect(bg).connect(w); c.connect(w); w.connect(f).connect(g); a.start(); b.start(); c.start(); return { a, b, c, f }; });
   wind = loop(g => ({ f: ns(g, 'bandpass', 700, .5) })); jet = loop(g => ({ f: ns(g, 'lowpass', 320, .6) }));
-  rol = loop(g => ({ f: ns(g, 'lowpass', 180, .9) }));
+  rol = loop(g => ({ f: ns(g, 'lowpass', 180, .9) })); wetS = loop(g => ({ f: ns(g, 'highpass', 1500, .5) }));
   sir = loop(g => { const o = A.createOscillator(), l = A.createOscillator(), q = A.createGain(), f = A.createBiquadFilter(); o.type = 'square'; o.frequency.value = 900; l.type = 'triangle'; l.frequency.value = .42; q.gain.value = 330; l.connect(q).connect(o.frequency); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = .8; o.connect(f).connect(g); o.start(); l.start(); return { l }; });
 }
 const set = (p, v, k = .08) => p.setTargetAtTime(v, A.currentTime, k);
@@ -20,6 +20,8 @@ export const pauseAudio = p => A && audio.on && (p ? A.suspend() : A.resume());
 export function drive(on, v = 0, thr = 0, bikeOn = false, boost = 0) { if (!A) return; const gear = Math.min(5, Math.floor(v / 11)), r = (v - gear * 11) / 11, f = (bikeOn ? 78 : 44) * (1 + gear * .17 + Math.min(1.1, r) * .85) * (1 + boost * .12); set(eng.a.frequency, f); set(eng.b.frequency, f * .5); set(eng.c.frequency, f * 1.503); set(eng.f.frequency, 260 + thr * 900 + v * 13); set(eng.g.gain, on ? .05 + thr * .06 : 0); set(wind.g.gain, on ? Math.min(.2, v * v * .00007) : 0); set(wind.f.frequency, 400 + v * 14); }
 export const siren = v => A && set(sir.g.gain, v * .085, .25);
 // The train: v = speed, near = 0 to 1, inside = muffled by the walls.
+// rain: k how hard it falls, inside: heard through walls
+export const rain = (k, inside) => { if (!A || !wetS) return; set(wetS.g.gain, k * (inside ? .012 : .05), .3); set(wetS.f.frequency, inside ? 700 : 1500, .3); };
 export const rumble = (v, near = 1, inside) => { if (!A) return; set(rol.g.gain, Math.min(.42, v * .017) * near, .12); set(rol.f.frequency, (inside ? 130 : 230) + v * (inside ? 5 : 15), .2); };
 export const hum = v => A && set(jet.g.gain, v, .3);
 export const fx = {
