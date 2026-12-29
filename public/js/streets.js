@@ -127,6 +127,8 @@ export class Streets {
   hit(s0, x0, s1, x1) { if (x0 < this.edge && x1 < this.edge) return 2; let t = 2; for (const b of this.boxes(Math.min(s0, s1), Math.max(s0, s1) + .01)) if (b[4] === WALL) t = Math.min(t, seg(b, s0, x0, s1, x1)); return t; }
   // the roadway is flat, everything beside it is a kerb higher
   roadway(s, x) { const C = this.chunkAt(s); if (!C || x < this.edge) return false; if (C.kind !== 'city') return true; for (let k = C.first; k <= this.top(C); k++) if (Math.abs(x - this.aves[k].x) < this.aves[k].hw) return true; if (C.c == null) return false; for (const g of C.ground) if (g.cut && Math.abs(s - C.c) < g.w) { const hi = g.k + 1 <= this.top(C) ? this.aves[g.k + 1].x : this.end(C); if (x > (g.k ? this.aves[g.k].x : 0) && x < hi) return true; } return false; }
+  // is there roadway, one kerb lower than the ground beside it?
+  low(s, x) { return this.roadway(s, x) && (x > 20 || this.mouth(s)); }
   // the height of the ceiling over a place, or 0 under the open sky
   roof(s, x) { const C = x > this.edge ? this.chunkAt(s) : null; if (C) for (const q of C.lots) if ((q.open || q.part === 'roof') && s > q.s0 && s < q.s1 && x > q.x0 && x < q.x1) return q.open ?? 4.6; return 0; }
   // the opening in the main road's edge where a street comes in
