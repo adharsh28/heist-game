@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node server/index.js",
     "ngrok": "node server/index.js --ngrok",
-    "test": "node --test server/server.test.js server/pace.test.js",
+    "test": "node --test server/server.test.js server/pace.test.js server/city.test.js",
     "optimize": "node tools/optimize_models.mjs"
   },
   "dependencies": {

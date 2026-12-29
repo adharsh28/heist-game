@@ -86,7 +86,9 @@ def build(place):
                 x = av[k][0]
                 if not real[i]['x0'] + 6 < x < real[i]['x1'] - 4 or len(done) > 2: continue
                 p = at(b, x)[0]; a = at(b - d * 16, x)[0]; near = sorted(range(len(base)), key=lambda q: base[q].distance(Point(a)))[:1]
-                if not near or base[near[0]].distance(Point(a)) > 420: continue
+                if not near or base[near[0]].distance(Point(a)) > 420:  # no street near: down to the main road
+                    if real[i]['join'] and x < 130: ext.append((LineString([tuple(q) for q in np.vstack([at(b, x), at(b - d * 16, x), at(b - d * 44, x * .72), at(b - d * 66, x * .4), at(b - d * 74, edge - .5)])]), 'tertiary', '', 0)); links.append((b, k, d, tuple(p))); done.append(k)
+                    continue
                 z = nearest_points(base[near[0]], Point(a))[0]; ext.append((LineString([tuple(p), tuple(a), (z.x, z.y)]), 'tertiary', '', 0)); links.append((b, k, d, tuple(p))); done.append(k)
     print('ways', len(ways), 'pieces', len(ext), 'links', len(links))
     # one net: cut where lines cross, join what touches
@@ -138,6 +140,12 @@ def build(place):
         G = [e for e in G if e]; deg = collections.Counter(); [deg.update((e[0], e[1])) for e in G]
         def outer(v): sx = f.back([cen[v]])[0][0]; q = real.get(int(sx[0] // L)); return q is None or sx[1] < edge + 2.5 and q['join'] or any(math.dist(cen[v], l[3]) < 3 for l in links)
         G = [e for e in G if not (LineString(e[5]).length < (34 if e[2] == 'service' else 16) and (deg[e[0]] == 1 and not outer(e[0]) or deg[e[1]] == 1 and not outer(e[1])))]
+    # where the area ends the streets are closed, so nothing passes from one to another there
+    rim = R.boundary; k = 0
+    for e in G:
+        for j in (0, 1):
+            v = e[j]; sx = f.back([cen[v]])[0][0]; q = real.get(int(sx[0] // L))
+            if deg[v] > 1 and rim.distance(Point(cen[v])) < 2.8 and not (q and q['join'] and sx[1] < edge + 3) and not any(math.dist(cen[v], l[3]) < 3 for l in links): k += 1; cen['rim%d' % k] = cen[v]; e[j] = 'rim%d' % k
     # islands without a way to the main road or to the others
     par = {}; rt = lambda a: a if par.setdefault(a, a) == a else rt(par[a])
     sys.setrecursionlimit(20000)
@@ -145,8 +153,34 @@ def build(place):
         if ROAD[e[2]][3]: par[rt(e[0])] = rt(e[1])
     size = collections.Counter(); out = set()
     for e in G: size[rt(e[0])] += LineString(e[5]).length
-    for v in list(par): out.add(rt(v)) if outer(v) else None
-    G = [e for e in G if rt(e[0]) in out or size[rt(e[0])] > 260]; used = sorted({v for e in G for v in e[:2]}); num = {v: k for k, v in enumerate(used)}
+    def way(v): sx = f.back([cen[v]])[0][0]; q = real.get(int(sx[0] // L)); return bool(q and q['join'] and sx[1] < edge + 2.5)
+    J1 = [(l, v) for l in links for v in par if math.dist(cen[v], l[3]) < 3]  # the road on the hill joins the towns
+    for l, v in J1:
+        for m, u in J1:
+            if l[2] == 1 and m[2] == -1 and l[1] == m[1] and 0 < m[0] - l[0] < 4000 and not any(l[0] < o[0][0] < m[0] for o in J1): par[rt(v)] = rt(u)
+    size.clear()
+    for e in G: size[rt(e[0])] += LineString(e[5]).length
+    for v in list(par): out.add(rt(v)) if way(v) else None
+    # streets that are only reached from outside the area get a short link to the nearest one that is; the few that are too far from any are left out
+    while True:
+        lone = sorted({rt(v) for e in G for v in e[:2] if ROAD[e[2]][3]} - {rt(v) for v in out}, key=lambda r: (-size[r], str(r)))
+        if not lone: break
+        r0 = lone[0]; must = any(rt(v) == r0 for l, v in J1); far = 420 if must else 170; A = [v for v in par if rt(v) == r0 and rim.distance(Point(cen[v])) > 5] or [v for v in par if rt(v) == r0]; B = [v for v in par if rt(v) != r0 and rim.distance(Point(cen[v])) > 5]; best = None
+        for a in A:
+            for b in B:
+                d = math.dist(cen[a], cen[b])
+                if d < far and (best is None or d < best[0]) and R.buffer(1).contains(LineString([cen[a], cen[b]])) and not H.buffer(4).intersects(LineString([cen[a], cen[b]])): best = (d, a, b)
+        if size[r0] > 200 or must:  # or straight down to the main road, if that is nearer
+            for a in A:
+                s, x = f.back([cen[a]])[0][0]; q = real.get(int(s // L)); u = 'main%d' % len(cen)
+                if not (q and q['join'] and x < 130 and 8 < s % L < L - 8): continue
+                p = tuple(at(s, edge - .5)[0]); g = LineString([cen[a], p]); d = g.length * 1.25
+                if (best is None or d < best[0]) and not H.buffer(5).intersects(g) and not any(g.crosses(LineString(e[5])) for e in G): best = (d, a, u, p)
+            if best and len(best) == 4: cen[best[2]] = best[3]; par[best[2]] = best[2]; out.add(best[2]); best = best[:3]
+        if must and best is None and A and B: best = min(((math.dist(cen[a], cen[b]), a, b) for a in A for b in B), key=lambda q: q[0]); best = best if best[0] < 700 else None
+        if best and (size[r0] > 120 or must): _, a, b = best; G.append([a, b, 'residential', '', 0, [cen[a], cen[b]]]); k = rt(b); size[k] += size[r0]; par[r0] = k; print('   linked', round(size[r0]), 'm with', round(best[0]), 'm')
+        else: G = [e for e in G if rt(e[0]) != r0]; [par.pop(v) for v in [v for v in par if rt(v) == r0]]
+    G = [e for e in G if ROAD[e[2]][3] or any(v in par for v in e[:2])]; used = sorted({v for e in G for v in e[:2]}, key=str); num = {v: k for k, v in enumerate(used)}
     print('junctions', len(used), 'streets', len(G), 'km', round(sum(LineString(e[5]).length for e in G) / 1000, 1))
     hw = lambda h: ROAD[h][1]; pw = lambda h: ROAD[h][2]; ln = [LineString(e[5]) for e in G]
     road = unary_union([g.buffer(hw(e[2]), quad_segs=5, cap_style='flat' if 0 else 'round') for g, e in zip(ln, G)]); road = road.buffer(2.6, quad_segs=4).buffer(-2.6, quad_segs=4); road = road.intersection(R).difference(H); wide = unary_union([g.buffer(hw(e[2]) + pw(e[2]), quad_segs=4) for g, e in zip(ln, G)])
@@ -168,6 +202,8 @@ def build(place):
             if len(l) < 8: continue
             g = Polygon(W(l)); g = g if g.is_valid else g.buffer(0)
             if g.is_empty or not region.intersects(g): continue
+            for h in e[3] if e[0] == 'r' and len(e) > 3 else []:  # what lies inside but does not belong to it
+                if len(h) >= 8: q = Polygon(W(h)); g = g.difference(q if q.is_valid else q.buffer(0))
             lu, le, na = t.get('landuse'), t.get('leisure'), t.get('natural')
             if na in ('beach', 'sand'): sand.append(g)
             elif na == 'water': wet.append(g)
@@ -251,7 +287,7 @@ def build(place):
                 plots.append([sx[0], sx[1], math.atan2(uy, ux), k, side, r])
             d += 17
     # ---------- parked cars
-    cars = []; zone = unary_union([H.buffer(2)] + [cell(c[0] * L - 1, c[0] * L + 1, 0, 460) for c in plan['C'] if c and False]); sigT = signals + cross; jn = [Point(cen[v]) for v in used]; JT = STRtree(jn); KT = STRtree(sigT) if sigT else None
+    cars = []; zone = unary_union([H.buffer(2)] + [cell(c[0] * L - 1, c[0] * L + 1, 0, 460) for c in plan['C'] if c and False]); sigT = signals + cross; jn = [Point(cen[v]) for v in used]; JT = STRtree(jn); LT = STRtree(ln); KT = STRtree(sigT) if sigT else None
     for k, (g, e) in enumerate(zip(ln, G)):
         c = ROAD[e[2]][0]
         if c not in (1, 2, 3) or g.length < 36: continue
@@ -261,7 +297,7 @@ def build(place):
                 bike = rnd() < (.24 if place == 'mumbai' else .20 if place == 'monaco' else .07); st = 1.15 if bike else 5.7 + rnd(0, .9)
                 if rnd() < C['park'] * (1 if c < 3 else .6):
                     a, b = g.interpolate(d - .5), g.interpolate(d + .5); ux, uy = b.x - a.x, b.y - a.y; nx, ny = -uy * side, ux * side; o = hw(e[2]) - (1.05 if not bike else .95); p = (g.interpolate(d).x + nx * o, g.interpolate(d).y + ny * o); q = Point(p)
-                    if road.contains(q.buffer(.7)) and not H.buffer(3).intersects(q) and all(jn[j].distance(q) > 11 for j in JT.query(q.buffer(12))) and (KT is None or all(sigT[j].distance(q) > 6.5 for j in KT.query(q.buffer(7)))) and R.buffer(-4).contains(q):
+                    if road.contains(q.buffer(.7)) and not H.buffer(3).intersects(q) and all(jn[j].distance(q) > 11 for j in JT.query(q.buffer(12))) and (KT is None or all(sigT[j].distance(q) > 6.5 for j in KT.query(q.buffer(7)))) and R.buffer(-4).contains(q) and all(j == k or ln[j].distance(q) > (2.2 if bike else 3.4) for j in LT.query(q.buffer(4))):
                         n = 1 + int(rnd(0, 5)) if bike else 1  # scooters stand in rows, across the kerb
                         for z in range(n): w = z * 1.05; cars.append([p[0] + ux * w, p[1] + uy * w, math.atan2(uy, ux) + (math.pi / 2 * side if bike else 0 if (side > 0) == (C['hand'] < 0) or rnd() < .2 else math.pi), 1 if bike else 0, k])
                         d += (n - 1) * 1.05
@@ -292,7 +328,7 @@ def build(place):
         if (t.get('amenity') == 'parking' or t.get('building') == 'parking') or not shop and p.area > 420 and mask and rnd() < (.10 if place == 'mumbai' else .03) and h > 9 and kind in (0, 1, 3): kind = 11  # stands on pillars: you can drive in and hide
         outB[i].append([round(h * 10), kind, shop, mask, int(rnd(0, 997))] + [int(round(v * 10)) for v in q.ravel()]); nS += 1
     # ---------- the ground, cut into the game's pieces
-    CELLS = {}; parks = nature.intersection(R).difference(road).difference(H); parks = parks.buffer(0); paved = unary_union([wide.buffer(1.4), F, H]); walkS = R.intersection(paved).difference(road).difference(parks); back = R.difference(paved).difference(road).difference(parks); sandU = unary_union(sand + wet).buffer(0) if sand + wet else Polygon(); pitU = unary_union(pitch).buffer(0) if pitch else Polygon()
+    CELLS = {}; parks = nature.intersection(R).difference(wide).difference(H); parks = parks.buffer(0); paved = unary_union([wide.buffer(1.4), F, H]); walkS = R.intersection(paved).difference(road).difference(parks); back = R.difference(paved).difference(road).difference(parks); sandU = unary_union(sand + wet).buffer(0) if sand + wet else Polygon(); pitU = unary_union(pitch).buffer(0) if pitch else Polygon()
     def ring(r, s0): q, er = f.back(np.array(r.coords)[:-1]); return None if er.max() > .6 or np.abs(q[:, 0] - s0 - L / 2).max() > 120 else [int(round(v * 10)) for v in q.ravel()]
     def put(g, s0, tol=.18, least=1.2):
         o = []

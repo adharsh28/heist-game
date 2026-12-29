@@ -1,11 +1,11 @@
 // The cars and scooters at the kerb belong to nobody in the crew, until somebody takes one.
 // Until then they are only scenery. When a player breaks into one it becomes a real vehicle with a place of its own (x0 to x5).
-import { streets, at, floorAt, scale, heading } from './world.js';
+import { streets, floorAt, scale } from './world.js';
 import { VEHICLES } from './config.js';
-import { V3, clamp } from './core.js';
+import { clamp } from './core.js';
 import { fx } from './audio.js';
 export const TAKEN = ['x0', 'x1', 'x2', 'x3', 'x4', 'x5'];
-const rad = Math.PI / 180, ZERO = V3(0, 0, 0);
+const rad = Math.PI / 180;
 export class Parked {
   constructor(g) { this.g = g; this.bells = []; }
   get S() { const S = streets?.(); return S?.J ? S : null; }
@@ -22,10 +22,9 @@ export class Parked {
     Object.assign(v, { on: 1, st: 0, hp: v.K.hp, s, x, y: floorAt(s, x), psi: c[2] * rad, v: 0, lat: 0, vy: 0, roll: 0, steer: 0, fire: 0, net: null, seats: v.K.seats.map(() => null) }); if (g.net.host) g.m.gone = [...S.gone]; if (d.alarm) this.bells.push({ id: d.id, t: 7.5, n: 0 }); else if (!v.K.bike) fx.door();
   }
   hide(n) { const S = this.S; if (!S || S.gone.has(n)) return; S.gone.add(n); this.show(n, false); }
-  show(n, on) { const S = this.S, q = S.spot.get(n); if (!q) return; const [im, i] = q, c = S.J.cars[n], M = im.matrixWorld.clone(), a = im.instanceMatrix.array, k = i * 16; if (!on) { q[2] ??= a.slice(k, k + 16); for (let j = 0; j < 15; j++) a[k + j] = 0; } else if (q[2]) a.set(q[2], k); im.instanceMatrix.needsUpdate = true; void c; void M; }
+  show(n, on) { for (const q of this.S.spot.get(n) ?? []) { const [im, i] = q, a = im.instanceMatrix.array, k = i * 16; if (!on) { q[2] ??= a.slice(k, k + 16); for (let j = 0; j < 15; j++) a[k + j] = 0; } else if (q[2]) a.set(q[2], k); im.instanceMatrix.needsUpdate = true; } }
   // what the host says is gone; an empty list puts all of them back
   sync(l = []) { const S = this.S; if (!S || l.length === S.gone.size && l.every(n => S.gone.has(n))) return; for (const n of [...S.gone]) if (!l.includes(n)) { S.gone.delete(n); this.show(n, true); } for (const n of l) this.hide(n); }
   // a car alarm: horn and lamps, until it gives up
   tick(dt) { for (const b of this.bells) { b.t -= dt; const v = this.g.vehs.get(b.id); if (!v?.on || v.st) b.t = 0; else if ((b.n -= dt) < 0) { b.n = .46; b.k ^= 1; if (b.k) fx.alarm(clamp(1 - Math.hypot(v.s - this.g.me.s, v.x - this.g.me.x) / 130, 0, 1)); } if (v?.lights) v.lights.blink = b.t > 0 ? b.k : null; } if (this.bells.length) this.bells = this.bells.filter(b => b.t > 0); }
 }
-void at; void heading; void ZERO;

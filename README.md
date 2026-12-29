@@ -87,7 +87,7 @@ On Low, normal maps, roughness, ambient occlusion, soft shadows, planar reflecti
 | Mouse | Look. Left button hits or shoots, right button aims or blocks |
 | Shift | Run, or boost in a vehicle |
 | Space | Jump, handbrake, or lie flat on the train roof |
-| F | Get in, get out, jump out at speed, climb out of a wreck. One press is enough |
+| F | Get in, get out, jump out at speed, climb out of a wreck. One press is enough. Hold it to break into a parked car |
 | E | The action shown on screen |
 | Q, R | Fists or pistol, reload |
 | G | Drop the case so someone else can carry it |
@@ -137,10 +137,11 @@ On Low, normal maps, roughness, ambient occlusion, soft shadows, planar reflecti
 
 **All missions**
 
-- Turn off the main road. Mumbai has avenues, cross streets and back lanes with shops, homes, malls, multiplexes, markets, hospitals, schools and parks. In the Alps there are three towns and an old mountain road, on the Riviera four towns and the upper coast road, and in London six streets from the river to Piccadilly.
-- The police only know where they saw you last. Turn a corner, put a building between you, or wait inside a mall or a car park: you can drive through their ground floors.
+- Turn off the main road. The streets, junctions and houses are the real ones from the map: London from Tower Hill to Chelsea, Mumbai from Churchgate to Worli, Beaulieu and Villefranche on the Riviera, Flüelen and Brunnen in the Alps. Only the last part of Mumbai, around the broken bridge, is made up.
+- The police only know where they saw you last. Turn a corner, put a building between you, or wait below one of the houses on pillars, where you can drive in under the roof.
 - The small map shows the streets, your friends, the police and the way to the safe house. Get out of sight before you drive in. If the police watch you go in, that house is lost, but its door stays open: leave on foot or by car and choose another one on the large map.
-- Steal any car, including police cars.
+- Take any car, motorbike or scooter. Hold F beside a parked one to break in; some have an alarm. Press F beside a slow or waiting car to throw the driver out. Police cars, taxis and buses work too.
+- The city goes on without you. Cars keep their lane, queue and stop at red lights, people walk along the pavements, wait for green, cross, chat, and run when there is shooting or a car comes too close.
 - If a car is wrecked, press F to get out, or pull your friend out before it explodes, then share another vehicle.
 - If you go down, a teammate can help you up.
 
@@ -161,13 +162,17 @@ On Low, normal maps, roughness, ambient occlusion, soft shadows, planar reflecti
 | `public/assets/models/characters` | 8 playable characters, Inspector Rane, officers, guards, conductor, captain, eleven passers-by and guests (GLB) |
 | `public/assets/models/vehicles` | Cars, bikes, trucks, boats, train, cruise ship, police cars and boats, helicopter, aircraft, steel case (GLB) |
 | `public/assets/models/light` | Light copies of all people and vehicles for the Low picture level, made by `tools/make_light_models.mjs` |
+| `public/assets/models/kerb` | One-piece copies of the vehicles, for the hundreds that stand at the kerb, made by `tools/make_kerb_models.mjs` |
+| `public/assets/data` | The roads, and `city_*.json`: streets, houses, parks, crossings and traffic lights of each city, made from OpenStreetMap by `tools/cities/build_city.py` |
 | `public/assets/models/world` | Sections of Marine Drive, the Sea Link, the Axenstrasse and Port Hercule, and the auction house (GLB). The game builds the full roads of 17.8, 18.5, 17.2 and 11.8 km from `assets/data` |
 | `public/assets/models/animations` | 71 motion clips shared by all characters (GLB) |
 | `public/js` | The game. `missions` has one file per mission |
 | `server` | Lobby and message server, with tests (`npm test`) |
 | `blender` | `heist-game.blend`: 1 Characters, 2 Vehicles, 3 World - Mumbai, 4 World - Swiss Alps, 5 World - Monaco, 6 The ship Solenne, 7 The auction house |
-| `tools` | Scripts that made the models |
+| `tools` | Scripts that made the models and the cities |
 
 `public/js/game.js` is what each player's browser runs. `public/js/host.js` runs only for the host and controls traffic, guards, police and rules; `law.js` adds arrests and breakouts. `public/js/missions/truck.js`, `train.js`, `ship.js` and `auction.js` hold what is special about each mission, and `mumbai.js`, `alps.js`, `monaco.js` and `london.js` build the four places. `hall-plan.js` is the floor plan of the auction house, and `hall.js` builds the rooms from it. `streets.js` plans the streets and blocks beside the main road and finds the way through them, and `city.js` draws them. `map.js` draws the maps, and `homes.js` turns a plot picked on the map into a safe house. `public/js/config.js` has the characters, vehicles, safe houses and their numbers, so start there to change the balance.
+
+The cities are in `realcity.js` (streets, routes, what one bumps into), `realdraw.js` (how it looks), `traffic.js` (which cars there are, and the lights), `parked.js` (taking parked cars) and `people.js` (the people). `tools/vehicles/build_cars.py` makes the cars, buses and the scooter with Blender's Python module.
 
 See [CREDITS.md](CREDITS.md) for sources and licences.

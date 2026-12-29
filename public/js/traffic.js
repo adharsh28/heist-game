@@ -18,13 +18,13 @@ export const passing = place => { const kind = draw(MIX[place].drive, Math.rando
 
 /* ---------- traffic lights ---------- */
 export const CYCLE = 30; // seconds. Both directions stand still for a moment before the other one goes.
-export const offset = n => n.id * 7.3 % CYCLE;
+export const offset = n => n.so ?? n.id * 7.3 % CYCLE;
 // 0 green, 1 amber, 2 red. group: which of the two directions
 export function lightAt(clk, off, group) { const t = ((clk + off + group * CYCLE / 2) % CYCLE + CYCLE) % CYCLE; return t < 11 ? 0 : t < 13.5 ? 1 : 2; }
 // how long this direction still has red
 export const redLeft = (clk, off, group) => { const t = ((clk + off + group * CYCLE / 2) % CYCLE + CYCLE) % CYCLE; return t < 13.5 ? 0 : CYCLE - t; };
 // The streets of a junction fall into two groups by their direction; opposite arms go together.
-export function groups(S, n) { if (n.gr) return n.gr; const l = n.w.map(E => { const e = E.a === n, W = E.W, a = e ? W[0] : W.at(-1), b = e ? W[1] : W.at(-2); return [E, Math.atan2(b[1] - a[1], b[0] - a[0]), E.cls]; }), main = l.reduce((p, q) => q[2] > p[2] ? q : p, l[0]); n.gr = new Map(l.map(([E, a]) => { const d = Math.abs(((a - main[1]) % Math.PI + Math.PI * 1.5) % Math.PI - Math.PI / 2); return [E, d < Math.PI / 4 ? 0 : 1]; })); return n.gr; }
+export function groups(S, n) { if (n.gr) return n.gr; const l = n.w.map(E => { const e = E.a === n, W = E.W, a = e ? W[0] : W.at(-1), b = e ? W[1] : W.at(-2); return [E, Math.atan2(b[1] - a[1], b[0] - a[0]), E.cls]; }), main = l.reduce((p, q) => q[2] > p[2] ? q : p, l[0]); const m = n.sa ?? main[1]; n.gr = new Map(l.map(([E, a]) => { const d = Math.abs(((a - m) % Math.PI + Math.PI * 1.5) % Math.PI - Math.PI / 2); return [E, d < Math.PI / 4 ? 0 : 1]; })); return n.gr; }
 // how far before the middle of a junction one stops
 export const lineAt = (E, n) => Math.min(E.len * .45, Math.max(4, ...n.w.filter(q => q !== E).map(q => q.hw)) + 4.4);
 export function signal(S, E, n, clk) { return n.sig ? lightAt(clk, offset(n), groups(S, n).get(E) ?? 0) : 0; }

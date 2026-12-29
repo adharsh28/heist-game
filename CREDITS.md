@@ -9,14 +9,15 @@
 | Asphalt texture | [Asphalt 02](https://polyhaven.com/a/asphalt_02) by Rob Tuytel, Poly Haven | CC0 |
 | Rock and grass textures | [Rock023](https://ambientcg.com/view?id=Rock023) and [Ground037](https://ambientcg.com/view?id=Ground037), ambientCG | CC0 |
 | Road centrelines in Mumbai, along Lake Uri, from Monaco to Villefranche-sur-Mer and along the Thames in London | (c) [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
+| Streets, house outlines, parks, crossings and traffic lights in all four cities (`tools/cities/map`, `public/assets/data/city_*.json`) | (c) [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
 | 3D engine | [three.js](https://threejs.org) | MIT |
 
 The other textures (concrete, plaster, snow, gravel, noise) are made by `tools/textures/make_textures.py`. The truck, train, ship, boats, bikes, garage vehicles, police cars, traffic, aircraft, buildings, mountains and sounds were made for this game.
 
 All faces are original. They were made by mixing MakeHuman shape controls and are not based on any real person.
 The Worli part of the road, between 18.985 N and 19.013 N, is approximated.
-The avenues and cross streets beside the main roads carry real street names, but their layout, the houses and the shops are original and do not follow the survey map.
-In the Swiss mission the railway runs beside the road, closer than in real life, and the tunnels, villages and mountains are original. The road itself follows the real Axenstrasse from Altdorf to Seewen.
-In the Monaco mission the road follows the real Basse Corniche from Port Hercule. The coastline is drawn by hand, tight bends are a little wider, the last ones into Villefranche are replaced by a straight road, and the harbour, the city, the hills and the villages are original. The ship Solenne, her owner and her guests are invented.
+The streets and the outlines of the houses beside the main roads follow OpenStreetMap, squeezed a little where the main road bends. Heights are taken from the map where it has them and are guessed elsewhere. In Mumbai and the Alps simple houses fill streets where the map has none yet. Fronts, shops, shop names and roofs are original. The part of Mumbai after the Sea Link is made up.
+In the Swiss mission the railway runs beside the road, closer than in real life, and the tunnels and mountains are original. The road itself follows the real Axenstrasse from Altdorf to Seewen.
+In the Monaco mission the road follows the real Basse Corniche from Port Hercule. The coastline is drawn by hand, tight bends are a little wider, the last ones into Villefranche are replaced by a straight road, and the harbour, the city of Monaco and the hills are original. The ship Solenne, her owner and her guests are invented.
 
 Fonts: Barlow and Barlow Condensed, (c) 2017 The Barlow Project Authors, SIL Open Font License 1.1 (`public/assets/fonts/LICENSE.txt`).
