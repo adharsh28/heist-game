@@ -4,3 +4,4 @@ node_modules/
 *.blend1
 .env
 __pycache__/
+tools/**/__pycache__/
