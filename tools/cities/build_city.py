@@ -14,7 +14,7 @@ from frame import Frame, HERE, DATA
 L = 120
 # kind of road: number, half width of the roadway, pavement, may cars drive there
 ROAD = {'motorway': (6, 6.6, 2.2, 1), 'trunk': (6, 6.6, 2.4, 1), 'primary': (5, 6.2, 2.4, 1), 'secondary': (4, 5.6, 2.2, 1), 'tertiary': (3, 4.8, 2.0, 1), 'unclassified': (2, 4.2, 1.8, 1), 'residential': (2, 4.2, 1.8, 1), 'living_street': (1, 3.4, 1.0, 1), 'service': (0, 2.9, .5, 1), 'pedestrian': (-1, 3.0, .6, 0)}
-CFG = {'london': dict(last=99, floors=(4, 6), fill=0, shops=.5, park=.62, hand=-1), 'mumbai': dict(last=97, floors=(3, 7), fill=1, shops=.75, park=.6, hand=-1, small=12), 'monaco': dict(last=999, floors=(3, 6), fill=0, shops=.45, park=.6, hand=1), 'alps': dict(last=999, floors=(2, 3), fill=1, shops=.4, park=.4, hand=1)}
+CFG = {'london': dict(last=99, floors=(4, 6), fill=0, shops=.5, park=.62, hand=-1), 'mumbai': dict(last=97, floors=(3, 7), fill=1, shops=.75, park=.6, hand=-1, small=12), 'monaco': dict(last=999, floors=(3, 6), fill=0, shops=.45, park=.6, hand=1), 'alps': dict(last=999, floors=(2, 3), fill=1, shops=.4, park=.4, hand=1), 'dubai': dict(last=999, floors=(2, 4), fill=0, shops=.55, park=.6, hand=1)}
 dec = lambda l: np.array(l, float).reshape(-1, 2).cumsum(0) / 1e6
 class RNG:
     def __init__(s, n): s.r = np.random.RandomState(n)
@@ -222,7 +222,7 @@ def build(place):
             if place == 'mumbai': n = 2 + (rnd() < .5) if a < 110 else (rnd(14, 34) // 1 if rnd() < .10 and a > 260 and s > 4500 else n)
             if place == 'london' and b in ('house', 'terrace', 'residential') : n = 3 + (rnd() < .5)
             h = n * 3.3 + 1.0
-        return min(h, 150 if place != 'london' else 95)
+        return min(h, {'london': 95, 'dubai': 900}.get(place, 150))
     for e in load('build'):
         t = e[1]
         for l in [e[2]] if e[0] == 'w' else e[2]:
@@ -305,7 +305,7 @@ def build(place):
     print('garage plots', len(plots), 'parked', len(cars))
     # ---------- which walls face a street, and which have shops
     KNOWN = {'house': 2, 'terrace': 2, 'residential': 1, 'apartments': 1, 'office': 3, 'commercial': 3, 'retail': 4, 'hotel': 5, 'church': 6, 'cathedral': 6, 'chapel': 6, 'warehouse': 7, 'industrial': 7, 'garage': 7, 'garages': 7, 'school': 8, 'university': 8, 'hospital': 9, 'train_station': 10, 'temple': 6, 'mosque': 6}
-    outB = collections.defaultdict(list); rd = road; walk = prep(road.buffer(6.5)); ST = STRtree(ln); nS = 0
+    outB = collections.defaultdict(list); shapes = []; rd = road; walk = prep(road.buffer(6.5)); ST = STRtree(ln); nS = 0
     for p, h, t, sx in B:
         i = int(sx[0] // L)
         if i not in real: continue
@@ -326,7 +326,7 @@ def build(place):
             near = min((ROAD[G[z][2]][0] for z in ST.query(p.buffer(12))), default=0, key=lambda v: -v); shop = 1 if shop or kind == 4 or kind not in (2, 6, 7, 8, 9) and rnd() < C['shops'] * (.35 + .22 * near) else 0
         else: shop = 0
         if (t.get('amenity') == 'parking' or t.get('building') == 'parking') or not shop and p.area > 420 and mask and rnd() < (.10 if place == 'mumbai' else .03) and h > 9 and kind in (0, 1, 3): kind = 11  # stands on pillars: you can drive in and hide
-        outB[i].append([round(h * 10), kind, shop, mask, int(rnd(0, 997))] + [int(round(v * 10)) for v in q.ravel()]); nS += 1
+        shapes.append([i, len(outB[i]), round(h, 1), {k: v for k, v in t.items() if k != 'name'}, np.round(c, 2).ravel().tolist()]); outB[i].append([round(h * 10), kind, shop, mask, int(rnd(0, 997))] + [int(round(v * 10)) for v in q.ravel()]); nS += 1
     # ---------- the ground, cut into the game's pieces
     CELLS = {}; parks = nature.intersection(R).difference(wide).difference(H); parks = parks.buffer(0); paved = unary_union([wide.buffer(1.4), F, H]); walkS = R.intersection(paved).difference(road).difference(parks); back = R.difference(paved).difference(road).difference(parks); sandU = unary_union(sand + wet).buffer(0) if sand + wet else Polygon(); pitU = unary_union(pitch).buffer(0) if pitch else Polygon()
     def ring(r, s0): q, er = f.back(np.array(r.coords)[:-1]); return None if er.max() > .6 or np.abs(q[:, 0] - s0 - L / 2).max() > 120 else [int(round(v * 10)) for v in q.ravel()]
@@ -342,13 +342,13 @@ def build(place):
         return o
     out = {}
     for i, q in real.items():
-        s0 = i * L; st = 20 if place in ('mumbai', 'london') else 15; P = dict(b=outB[i], w=[], y=[], g=[], r=[], n=[])
+        s0 = i * L; st = 20 if place in ('mumbai', 'london', 'dubai') else 15; P = dict(b=outB[i], w=[], y=[], g=[], r=[], n=[]); zone1 = cells[i].buffer(1); walk1, back1, road1, park1 = [g.intersection(zone1) for g in (walkS, back, road, parks)]
         for s in range(s0, s0 + L, st):
-            xs = [q['x0'], q['x1']] if place == 'london' else [x for x in np.arange(q['x0'], q['x1'], 40 if place == 'mumbai' else 12)] + [q['x1']]
+            xs = [q['x0'], q['x1']] if place in ('london', 'dubai') else [x for x in np.arange(q['x0'], q['x1'], 40 if place == 'mumbai' else 12)] + [q['x1']]
             for c in [cell(s, s + st, a, b, 3) for a, b in zip(xs, xs[1:])]:
-             P['w'] += put(walkS.intersection(c), s0); P['y'] += put(back.intersection(c), s0); P['r'] += put(road.intersection(c), s0); pk = parks.intersection(c); P['g'] += put(pk.difference(sandU), s0); P['n'] += put(pk.intersection(sandU), s0)
+             P['w'] += put(walk1.intersection(c), s0); P['y'] += put(back1.intersection(c), s0); P['r'] += put(road1.intersection(c), s0); pk = park1.intersection(c); P['g'] += put(pk.difference(sandU), s0); P['n'] += put(pk.intersection(sandU), s0)
         # the kerb: the edge of the roadway, as lines
-        k = []; bd = road.boundary.intersection(cells[i]).intersection(R.buffer(-.4)).difference(H.buffer(.3))
+        k = []; bd = road1.boundary.intersection(cells[i]).intersection(R.buffer(-.4)).difference(H.buffer(.3))
         m = linemerge(lines(bd)) if lines(bd) else None
         for g in lines(m):
             g = g.simplify(.15)
@@ -403,7 +403,7 @@ def build(place):
         if g.area < 40: continue
         n = min(60, int(g.area / (150 if place != 'alps' else 120))); a, b, c, d = g.bounds; pg = prep(g.buffer(-.8))
         for _ in range(n): p = Point(rnd(a, c), rnd(b, d)); (tr.append(p) if pg.contains(p) and not bt.contains(p) and (have is None or have.query(p.buffer(6)).size == 0) else 0)
-    dens = dict(monaco=120, alps=300, mumbai=380, london=420)[place]  # gardens and courtyards
+    dens = dict(monaco=120, alps=300, mumbai=380, london=420, dubai=170)[place]  # gardens and courtyards
     for g in polys(back.difference(solidB.buffer(2.2)).buffer(-1.2)):
         if g.area < 30: continue
         a, b, c, d = g.bounds; pg = prep(g); n = min(90, g.area / dens); n = int(n) + (rnd() < n % 1); k = 0
@@ -440,6 +440,7 @@ def build(place):
     PC = [[round(q[0] * 10), round(q[1] * 10), fr(q[0], q[1], c[2]), c[3], int(rnd(0, 997)), c[4]] for q, c in zip(pq, cars) if int(q[0] // L) in real]
     PT = [[round(p[0] * 10), round(p[1] * 10), fr(p[0], p[1], p[2]), p[3], p[4]] for p in plots]
     J = dict(edge=edge, chunks={str(i): P for i, P in out.items()}, nodes=nodes, edges=edges, names=names, mouths=mouths, stops=stops, zebra=[[int(a), int(b)] for a, b in zeb], trees=T2, places=PL, cars=PC, plots=PT, links=lk, x={str(i): [round(q['x0'], 2), q['x1']] for i, q in real.items()}); fn = os.path.join(DATA, f'city_{place}.json'); s = json.dumps(J, separators=(',', ':'), ensure_ascii=False, default=lambda o: o.item()); open(fn, 'w', encoding='utf8').write(s)
+    if os.environ.get('SHAPES'): json.dump(shapes, open(os.environ['SHAPES'], 'w'), separators=(',', ':'))
     print(f'{fn[-20:]} {len(s) / 1e6:.2f} MB, packed {len(gzip.compress(s.encode())) / 1e6:.2f} MB; houses {nS}, lights {len(sig)}, crossings {len(zeb)}, trees {len(T2)}, places {len(PL)}, openings {len(mouths)}, closed ends {len(stops)}, links {len(lk)}')
 if __name__ == '__main__':
     for p in sys.argv[1:] or CFG: build(p)

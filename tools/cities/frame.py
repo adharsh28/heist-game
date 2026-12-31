@@ -5,7 +5,7 @@ from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__)); DATA = os.path.join(HERE, '..', '..', 'public', 'assets', 'data')
 # where the zero point of each route lies: longitude, latitude, metres per degree
 def route(n, lat): lo, la = json.load(open(os.path.join(HERE, '..', 'routes', n + '.json')))[0]; return lo, la, 111320 * math.cos(math.radians(lat)), 111132
-PLACES = {'london': ('route_london', lambda: route('london', 51.5)), 'monaco': ('route_monaco', lambda: route('monaco', 43.72)), 'alps': ('route_alps', lambda: route('alps', 46.95)), 'mumbai': ('route', lambda: (72.81494439, 18.94973282, 111320 * math.cos(math.radians(18.98)) * .99731654, 111132 * 1.00442717))}
+PLACES = {'dubai': ('route_dubai', lambda: (55.38344, 25.2463, 111320 * math.cos(math.radians(25.2)), 111132)), 'london': ('route_london', lambda: route('london', 51.5)), 'monaco': ('route_monaco', lambda: route('monaco', 43.72)), 'alps': ('route_alps', lambda: route('alps', 46.95)), 'mumbai': ('route', lambda: (72.81494439, 18.94973282, 111320 * math.cos(math.radians(18.98)) * .99731654, 111132 * 1.00442717))}
 def headings(P):
     n = len(P); H = np.arctan2(*(P[np.minimum(n - 1, np.arange(n) + 1)] - P[np.maximum(0, np.arange(n) - 1)]).T); return np.unwrap(H)
 def mean(l, w):

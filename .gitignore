@@ -5,3 +5,4 @@ node_modules/
 .env
 __pycache__/
 tools/**/__pycache__/
+tools/cities/map/*_raw.glb
