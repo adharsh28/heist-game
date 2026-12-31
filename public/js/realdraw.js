@@ -7,9 +7,9 @@ import { kerbGeo, farGeo } from './models.js';
 import { groups, offset, lineAt, CYCLE } from './traffic.js';
 import { inside } from './realcity.js';
 const pick = (l, k) => l[Math.floor(k * l.length) % l.length], C1 = new THREE.Color();
-const YARD = { london: ['pave', 0xb4b0aa, 4], mumbai: ['soil', 0xe6dccb, 5], monaco: ['grass', 0xe6dcb4, 5], alps: ['grass', 0xffffff, 5] };
+const YARD = { london: ['pave', 0xb4b0aa, 4], mumbai: ['soil', 0xe6dccb, 5], monaco: ['grass', 0xe6dcb4, 5], alps: ['grass', 0xffffff, 5], dubai: ['pave', 0xd8ccb4, 4] };
 // which picture a wall gets, by the kind of house: 1 flats, 2 houses, 3 offices, 4 shops, 5 hotel, 6 church, 7 store, 8 school, 9 hospital, 10 station, 11 on pillars
-const LOOK = { london: { any: [0, 2, 3, 0, 4, 5, 1], 2: [0, 1, 5, 4, 0], 1: [0, 1, 2, 5, 1], 3: [2, 3, 6, 7, 3], tall: [6, 7, 3, 6] }, mumbai: { any: [0, 1, 2, 3, 4, 5], tall: [5, 3, 6, 0, 7] }, monaco: { any: [0, 1, 2, 3, 4, 5], tall: [2, 4, 2, 6] }, alps: { any: [0, 1, 2, 3, 4, 5], tall: [0, 4] } };
+const LOOK = { london: { any: [0, 2, 3, 0, 4, 5, 1], 2: [0, 1, 5, 4, 0], 1: [0, 1, 2, 5, 1], 3: [2, 3, 6, 7, 3], tall: [6, 7, 3, 6] }, mumbai: { any: [0, 1, 2, 3, 4, 5], tall: [5, 3, 6, 0, 7] }, monaco: { any: [0, 1, 2, 3, 4, 5], tall: [2, 4, 2, 6] }, alps: { any: [0, 1, 2, 3, 4, 5], tall: [0, 4] }, dubai: { any: [0, 1, 2, 3, 5], tall: [6, 7, 4, 2] } };
 export function lookOf(kit, b, sx) { const [h, kind, , , r] = b, T = LOOK[kit.place], u = r / 997; if (kind === 6 || kind === 10) return 'stone'; if (kind === 8) return 'school'; if (kind === 9) return 'hosp'; if (kind === 7) return kit.place === 'london' ? 'f' + (r & 1) : 'plain'; void sx; return 'f' + pick(h > 330 || kind === 3 && h > 220 ? T.tall : T[kind] ?? T.any, u); }
 const tone = (kit, r) => kit.tone({ r: r / 997 });
 // corners of a house: [world x, z relative to the mesh, height of the ground]
@@ -39,6 +39,8 @@ export function house(kit, B, b, y) {
   else { lid(B, P, y1, 'roof', 0xffffff); if (!far) roofs(kit, B, f, y1, u, h); }
   if (kind === 6 && f.area > 160) kit.place === 'mumbai' ? shikhara(B, f, y1) : tower(kit, B, f, base, y1);
 }
+// the ground floor of a house from Blender: a row of shops in front of its walls towards the street
+function ground0(kit, B, b, y) { const [h10, , , mask, r] = b, P = corners(B, b, y), n = P.length, S = kit.st, sh = 4.1; if (h10 < 60) return; for (let i = 0; i < Math.min(30, n); i++) { if (!(mask >> i & 1)) continue; const a = P[i], c = P[(i + 1) % n], w = Math.hypot(a[0] - c[0], a[1] - c[1]); if (w < 3.6) continue; const ox = (c[1] - a[1]) / w * .07, oz = (a[0] - c[0]) / w * .07, A = [a[0] + ox, a[1] + oz], D = [c[0] + ox, c[1] + oz], g = Math.max(a[2], c[2]) + a[3] + kit.kerb, k = Math.max(1, Math.round(w / 4.5)), t = (r + i * 2) % 3 / 3; wall(B, A, D, g - .02, g - .02, g + sh, t, t + k / 3, .004, .996, 's' + (r + i) % S.shops.length, 0xffffff); if (!Q.lite || (r + i) % 2) shopfront(B, A, D, g, r + i * 7, 1); if (!Q.lite) strip(B, A, D, g + sh - .02, .26, .2, 0xe6dfd0); } }
 // a narrow band that stands out from a wall: cornices, ledges
 function strip(B, a, c, y, h, d, col) { const nx = c[1] - a[1], nz = a[0] - c[0], l = Math.hypot(nx, nz) || 1, ox = nx / l * d, oz = nz / l * d, A = [a[0] + ox, a[1] + oz], D = [c[0] + ox, c[1] + oz]; wall(B, A, D, y, y, y + h, 0, 1, 0, .1, 'plain', col); const m = null; B.face([[a[0], y + h, a[1]], [c[0], y + h, c[1]], [D[0], y + h, D[1]], [A[0], y + h, A[1]]], [0, 0, 1, 0, 1, .1, 0, .1], 'plain', col, m, 1); B.face([[a[0], y, a[1]], [c[0], y, c[1]], [D[0], y, D[1]], [A[0], y, A[1]]], [0, 0, 1, 0, 1, .1, 0, .1], 'plain', 0x6a665e, m, -1); }
 const AWN = [0xb8322e, 0x2f6a4a, 0x2a4a7a, 0xc98a2a, 0xd8d0bc, 0x7a2f4a, 0x1f5a5a];
@@ -74,7 +76,7 @@ export function real(kit, C, g, O, X) {
   const heads = []; for (const [E, n, t, side, e] of lamps) { const p = S.along(E, t, side * (E.hw + .45)); if (S.held(p.s - 1, p.s + 1, p.x - 1, p.x + 1)) continue; const o = B.P(p.s, p.x, y(p.s, p.x) + K), h = kit.heading(p.s, p.x) - p.psi + (e > 0 ? 0 : Math.PI), d = [Math.sin(h), Math.cos(h)], f = { m: [o[0], o[2]], d }; cube(B, f, -.06, .06, -.06, .06, o[1], o[1] + 3.0, 'plain', 0x24282b, 0); cube(B, f, -.12, .14, -.19, .19, o[1] + 2.45, o[1] + 3.55, 'plain', 0x101214); const gr = groups(S, n).get(E) ?? 0; for (let k = 0; k < 3; k++) heads.push({ p: V3(o[0] - d[0] * .135, o[1] + 2.66 + k * .34, o[2] - d[1] * .135), h: h + Math.PI, k, sig: [offset(n), gr] }); }
   if (heads.length) g.add(kit.signals(heads));
   // houses
-  const hid = S.hidden?.get(i0); D.b.forEach((b, n) => { if (!hid?.has('b' + n)) house(kit, B, b, y); }); for (const q of C.lots) (kit[q.kind] ?? kit.big).call(kit, B, q, r, trees, y, X); signs(kit, C, B, y, hid);
+  const hid = S.hidden?.get(i0); if (J.model) { J.model.add(B, 'h' + i0, hid, K); if (!lite) J.model.add(B, 'd' + i0, hid, K); J.model.add(B, 'g' + i0); D.b.forEach((b, n) => { if (b[2] && !hid?.has('b' + n)) ground0(kit, B, b, y); }); } else D.b.forEach((b, n) => { if (!hid?.has('b' + n)) house(kit, B, b, y); }); for (const q of C.lots) (kit[q.kind] ?? kit.big).call(kit, B, q, r, trees, y, X); signs(kit, C, B, y, hid);
   for (const [s, x, a, w] of C.stops ?? []) { const v = B.P(s, x, y(s, x)), f = { m: [v[0] - Math.cos(a * Math.PI / 180) * .6, v[2] - Math.sin(a * Math.PI / 180) * .6], d: [-Math.sin(a * Math.PI / 180), Math.cos(a * Math.PI / 180)] }; cube(B, f, -w, w, -.3, .3, v[1] - .1, v[1] + .8, 'plain', 0xc9c4b8); for (let i = 0, n = Math.max(2, Math.round(w)); i < n; i++) cube(B, f, -w + i * 2 * w / n + .05, -w + (i + 1) * 2 * w / n - .05, -.06, .06, v[1] + .8, v[1] + 2.5, 'plain', i % 2 ? 0xd8d4c8 : 0xb03a26); }
   for (const t of S.near2(J.trees, 'T', i0)) if (!hid?.has(t) && !(lite && t.n % 5 > 2)) trees.push([t[0] / 10, t[1] / 10, .5 + t.n * .618 % 1 * .38]);
   if (!lite) furniture(kit, S, B, i0, y, K, r);

@@ -16,5 +16,5 @@ export const inner = (h, s, x) => h.psi == null ? [s - h.s, x - (h.x ?? 0)] : st
 export const outer = (h, u, w) => h.psi == null ? [h.s + u, (h.x ?? 0) + w] : streets().sx(h, u, w);
 // where one stops in front of it
 export const door = h => h.end ? [h.s, 0] : outer(h, -4, h.street ? -5 : -2);
-const PLACE = { london: 'auction', mumbai: 'truck', alps: 'train', monaco: 'ship' };
+const PLACE = { dubai: 'flight', london: 'auction', mumbai: 'truck', alps: 'train', monaco: 'ship' };
 export const settle = (place, S) => S?.settle?.(SAFES[PLACE[place]]);

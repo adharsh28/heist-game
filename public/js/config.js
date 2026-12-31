@@ -40,12 +40,16 @@ export const VEHICLES = {
   train: { glb: 'train_engine', w: 1.46, l: 47, h: 4, r: .46, vmax: 30, acc: 1, hp: 9999, truck: 1, train: 1, seats: [[-.5, 2.1, 7.2], [.5, 2.1, 7.2]], label: 'train' },
   limo: { glb: 'escort_suv', w: .99, l: 2.35, h: 1.85, r: .4, vmax: 48, acc: 9, hp: 330, mass: 2.2, seats: [[-.42, .72, .25], [.42, .72, .25], [-.42, .72, -.75], [.42, .72, -.75]], label: 'limousine' },
   hall: { glb: null, w: 14.5, l: 32, h: 11, r: .4, vmax: 0, acc: 0, hp: 9999, truck: 1, train: 1, hall: 1, seats: [], label: 'auction house' }, // not a vehicle, but people walk about in it the same way
+  // the freight plane of month 5, and what stands in it and around it
+  freighter: { glb: 'freighter', w: 2.6, l: 19, h: 12, r: .62, vmax: 95, acc: 2, hp: 9999, truck: 1, train: 1, plane: 1, seats: [[.55, 2.62, 13.35], [-.55, 2.62, 13.35]], label: 'plane' },
+  buggy: { glb: 'buggy', w: .98, l: 1.72, h: 1.62, r: .43, vmax: 54, acc: 12.5, hp: 140, mass: .9, grip: 1.15, sand: 1, seats: [[.38, .5, .12], [-.38, .5, .12], [.36, .62, -.72], [-.36, .62, -.72]], open: 1, label: 'dune buggy' },
+  tug: { glb: 'tug', w: .85, l: 1.55, h: 1.7, r: .36, vmax: 22, acc: 7, hp: 190, mass: 2.6, seats: [[0, .78, -.35]], open: 1, label: 'baggage tug' },
   ship: { glb: 'cruise_ship', w: 8.5, l: 59, h: 22, r: .46, vmax: 11, acc: 1, hp: 9999, truck: 1, train: 1, ship: 1, seats: [[0, 9.42, 28.1]], label: 'ship' },
 };
 // The five places a crew vehicle can take. Each player's own vehicle is built into one of them.
 export const SLOTS = ['red', 'graphite', 'bluebike', 'yellowbike', 'fifth'];
 // what drives about in each place, always in the same order, so that all players have the same cars
-export const TRAFFIC = { london: ['hatch', 'cab', 'saloon', 'van', 'decker', 'cab', 'suv', 'hatch', 'saloon', 'cab', 'decker', 'van'], mumbai: ['taxi', 'hatch', 'rickshaw', 'bus', 'taxi', 'saloon', 'scooter', 'taxi', 'rickshaw', 'suv', 'scooter', 'van'], monaco: ['saloon', 'hatch', 'van', 'suv', 'scooter', 'saloon', 'bus', 'hatch', 'saloon', 'scooter', 'suv', 'hatch'], alps: ['hatch', 'suv', 'van', 'saloon', 'bus', 'hatch', 'suv', 'saloon', 'hatch', 'van', 'suv', 'saloon'] };
+export const TRAFFIC = { dubai: ['suv', 'saloon', 'hatch', 'suv', 'van', 'saloon', 'bus', 'suv', 'saloon', 'pickup', 'hatch', 'saloon'], london: ['hatch', 'cab', 'saloon', 'van', 'decker', 'cab', 'suv', 'hatch', 'saloon', 'cab', 'decker', 'van'], mumbai: ['taxi', 'hatch', 'rickshaw', 'bus', 'taxi', 'saloon', 'scooter', 'taxi', 'rickshaw', 'suv', 'scooter', 'van'], monaco: ['saloon', 'hatch', 'van', 'suv', 'scooter', 'saloon', 'bus', 'hatch', 'saloon', 'scooter', 'suv', 'hatch'], alps: ['hatch', 'suv', 'van', 'saloon', 'bus', 'hatch', 'suv', 'saloon', 'hatch', 'van', 'suv', 'saloon'] };
 export const MOORED = ['m0', 'm1', 'm2', 'm3', 'm4']; // the same for boats
 export const PAINT = [0xb3170f, 0x39424a, 0x1450b8, 0xe0a010, 0xe9e8e2, 0x14663c, 0xd4540f, 0x101214], PAINT_NAMES = ['Red', 'Graphite', 'Blue', 'Yellow', 'White', 'Green', 'Orange', 'Black'];
 export const GARAGE = {
@@ -61,6 +65,11 @@ export const GARAGE = {
 export const BOATS = { speedboat: { kind: 'speedboat', name: 'Speedboat', text: 'Four seats and two engines.' }, jetski: { kind: 'jetski', name: 'Jet ski', text: 'Faster and smaller. Two seats, no cover.' } };
 // Safe houses: three for every mission. s = place along the road, x = its near wall; end = it closes off the road.
 export const SAFES = {
+  flight: [{ id: 'creek', name: 'Boat yard at the creek', s: 8067, x: 14.6, y: .12, text: 'A shed where wooden dhows are repaired, just behind the Garhoud Bridge.', plus: 'The shortest way from the airport', minus: 'The first place Rane will search' },
+    { id: 'satwa', name: 'Satwa car workshop', s: 9900, x: 190, y: .12, street: 1, text: 'A paint shop behind the towers of Sheikh Zayed Road.', plus: 'Low houses and narrow streets, bad for a helicopter', minus: 'Far from the desert if you come by parachute' },
+    { id: 'marsa', name: 'Marasi laundry', s: 13250, x: 150, y: .12, street: 1, text: 'A hotel laundry with a deep loading bay, near the boulevard.', plus: 'Many ways in and out', minus: 'One street from a police station' },
+    { id: 'camp', name: 'Camel farm', s: 18600, x: 14.6, y: .02, text: 'Stables and a hay store beside Al Qudra Street.', plus: 'Close to where the plane passes over the dunes', minus: 'You can be seen from every crest' },
+    { id: 'qudra', name: 'Desert garage', s: 20860, end: 1, text: 'A garage for old dune buggies where the road ends in the sand.', plus: 'No streets, no cameras, nobody around', minus: 'The longest way by road' }],
   auction: [{ id: 'savoy', name: 'Print shop on Savoy Hill', s: 5560, x: 59.6, y: .12, street: 1, text: 'A closed printing shop behind the Strand.', plus: 'Two minutes from the auction house', minus: 'Every camera in the Strand knows your cars' },
     { id: 'pimlico', name: 'Pimlico garage', s: 8820, x: 9.6, y: .12, text: 'A taxi garage on Grosvenor Road, right beside the river.', plus: 'You can leave the boat and walk in', minus: 'On the main road, where the police drive past' },
     { id: 'tachbrook', name: 'Marsham Street stable', s: 7440, x: 59.6, y: .12, street: 1, text: 'An old brewery stable behind Millbank.', plus: 'Quiet streets all around it', minus: 'A police station is not far away' },

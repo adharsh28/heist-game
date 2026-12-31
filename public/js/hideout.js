@@ -8,7 +8,7 @@ import { surface } from './surfaces.js';
 import { seg } from './station.js';
 import { vehicle } from './models.js';
 const T = .15, W = 9, D = 15, H = 4.6, DOOR = [1.4, 7.6], AREA = [-30, 17];
-const LOOK = { london: { wall: 0x6a4434, trim: 0x16302a, roof: 0x34373c, sheet: 0, inner: 0x6e5a48, k: .7 }, mumbai: { wall: 0x7f8f8a, trim: 0x1f4a40, roof: 0x5d6664, sheet: 1 }, alps: { wall: 0x6b4a2e, trim: 0x3a2413, roof: 0x4a3a2c, sheet: 0 }, monaco: { wall: 0xd9b48a, trim: 0x2f5d57, roof: 0xa8563a, sheet: 0, inner: 0x7d6a52, k: .7 } };
+const LOOK = { dubai: { wall: 0xdcc59a, trim: 0x2f5d57, roof: 0xc8b48c, sheet: 1, inner: 0xb09a78, k: .8 }, london: { wall: 0x6a4434, trim: 0x16302a, roof: 0x34373c, sheet: 0, inner: 0x6e5a48, k: .7 }, mumbai: { wall: 0x7f8f8a, trim: 0x1f4a40, roof: 0x5d6664, sheet: 1 }, alps: { wall: 0x6b4a2e, trim: 0x3a2413, roof: 0x4a3a2c, sheet: 0 }, monaco: { wall: 0xd9b48a, trim: 0x2f5d57, roof: 0xa8563a, sheet: 0, inner: 0x7d6a52, k: .7 } };
 const ground = (s, x) => lay?.(s, x) ?? 0;
 export class Hideouts {
   constructor(g, list, place) { this.g = g; this.n = list.length; this.look = LOOK[place]; this.list = [...list]; this.ks = list.map(() => 0); this.sets = list.map(h => h.end ? null : this.build(h, LOOK[place])); this.lamp = new THREE.PointLight(0xffe3bd, 0, 18, 1.4); g.scene.add(this.lamp); }

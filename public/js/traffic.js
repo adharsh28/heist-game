@@ -1,7 +1,8 @@
 // What stands and drives in the streets: which cars belong to which city, and the traffic lights.
 // Lights are worked out from the clock of the mission, so that every player sees the same colour without a single message.
 import { VEHICLES } from './config.js';
-const MIX = { // kind: how many of a hundred. park: at the kerb, drive: in traffic, bike: two wheels
+const MIX = {
+  dubai: { park: { suv: 40, saloon: 32, hatch: 12, pickup: 10, van: 6 }, drive: { suv: 34, saloon: 32, hatch: 10, van: 9, bus: 7, pickup: 8 }, bike: { scooter: 60, bike: 40 } }, // kind: how many of a hundred. park: at the kerb, drive: in traffic, bike: two wheels
   london: { park: { hatch: 40, saloon: 27, suv: 15, van: 11, cab: 5, pickup: 2 }, drive: { hatch: 24, saloon: 18, suv: 10, van: 12, cab: 22, decker: 14 }, bike: { scooter: 62, bike: 38 } },
   mumbai: { park: { hatch: 34, saloon: 20, taxi: 20, suv: 12, van: 6, rickshaw: 8 }, drive: { taxi: 26, hatch: 18, rickshaw: 14, saloon: 12, scooter: 12, bus: 9, suv: 6, van: 3 }, bike: { scooter: 72, bike: 28 } },
   monaco: { park: { hatch: 36, saloon: 36, suv: 18, van: 10 }, drive: { hatch: 26, saloon: 32, suv: 14, van: 12, bus: 8, scooter: 8 }, bike: { scooter: 78, bike: 22 } },
