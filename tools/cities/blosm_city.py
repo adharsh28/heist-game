@@ -89,8 +89,8 @@ def look(r):  # which picture and colour the walls get
     if b in ('mosque', 'temple', 'church') or t.get('amenity') == 'place_of_worship': return 'sand', (.96, .92, .84)
     if b in ('hangar', 'warehouse', 'industrial', 'transportation') or t.get('aeroway') in ('hangar', 'terminal'): return ('f2', (.95, .98, 1)) if t.get('aeroway') == 'terminal' or b == 'transportation' else ('metal', (.92, .92, .90))
     if h > 500: return 'f7', (.96, .98, 1)
-    if h > 90: l = ['f6', 'f7', 'f4', 'f6', 'f2', 'f3', 'f4', 'f7'][int(u * 8)]
-    elif h > 34: l = ['f0', 'f2', 'f4', 'f1', 'f3', 'f0', 'f6', 'f1'][int(u * 8)]
+    if h > 90: l = ['f6', 'f7', 'f3', 'f6', 'f2', 'f3', 'f6', 'f7'][int(u * 8)]
+    elif h > 34: l = ['f0', 'f2', 'f3', 'f1', 'f3', 'f0', 'f6', 'f1'][int(u * 8)]
     elif h > 12.5: l = ['f0', 'f1', 'f2', 'f0', 'f1', 'f3'][int(u * 6)]
     else: l = ['f5', 'f1', 'f5', 'f0'][int(u * 4)] if a < 900 else ['f1', 'f2', 'f5'][int(u * 3)]
     if m == 'glass' and l not in ('f2', 'f3', 'f6', 'f7'): l = 'f6' if h > 60 else 'f2'
